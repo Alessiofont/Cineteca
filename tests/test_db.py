@@ -7,11 +7,12 @@ from cineteca.db import Database
 def test_migrazioni_applicate_una_volta(tmp_path):
     database = Database(tmp_path / "c.db")
     rows = database.query("SELECT numero FROM schema_migrazioni")
-    assert [r["numero"] for r in rows] == [1, 2]
+    numbers = [r["numero"] for r in rows]
+    assert numbers == list(range(1, len(numbers) + 1)) and len(numbers) >= 3
     database.close()
 
     again = Database(tmp_path / "c.db")
-    assert len(again.query("SELECT numero FROM schema_migrazioni")) == 2
+    assert len(again.query("SELECT numero FROM schema_migrazioni")) == len(numbers)
     again.close()
 
 

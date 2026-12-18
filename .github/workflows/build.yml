@@ -57,6 +57,12 @@ jobs:
       - name: Prove
         run: python -m pytest -q
 
+      - name: Prove online (Wikidata, Wikipedia, Commons)
+        continue-on-error: true
+        env:
+          CINETECA_PROVE_RETE: "1"
+        run: python -m pytest -q tests/test_rete.py -rA
+
       - name: Prepara la build (numero, icona, note)
         id: prep
         run: |
