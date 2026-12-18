@@ -70,8 +70,11 @@ def test_interfaccia_servita(client):
 
 
 @pytest.fixture
-def lib_client(tmp_path):
+def lib_client(tmp_path, monkeypatch):
+    import cineteca.classify as cls
     from cineteca.drives import FakeDrives
+
+    monkeypatch.setattr(cls, "MIN_VIDEO_BYTES", 1024)
     from cineteca.library import Library
     from cineteca.mediainfo import MediaDetails
 
@@ -79,7 +82,7 @@ def lib_client(tmp_path):
     disk.mkdir(parents=True)
     for name in ("Il sorpasso 1962.avi", "La grande guerra 1959.mkv"):
         with open(disk / name, "wb") as f:
-            f.truncate(700 * 1024 * 1024)
+            f.truncate(700 * 1024)
     db = Database(tmp_path / "c.db")
     library = Library(db, provider=FakeDrives(tmp_path / "dischi"), reader=lambda p: MediaDetails(durata=6000), pace_sleep=0)
     library.detect()

@@ -9,7 +9,16 @@ from cineteca.drives import FakeDrives
 from cineteca.library import FolderError, Library, summary_text
 from cineteca.mediainfo import MediaDetails
 
-MB = 1024 * 1024
+MB = 1024  # nelle prove i «MB» sono KB: su Windows (NTFS) i file non sono sparsi e riempirebbero il disco
+
+
+@pytest.fixture(autouse=True)
+def small_thresholds(monkeypatch):
+    import cineteca.classify as cls
+
+    monkeypatch.setattr(cls, "MIN_VIDEO_BYTES", 5 * MB)
+    monkeypatch.setattr(cls, "MIN_AUDIO_BYTES", 50)
+    monkeypatch.setattr(cls, "SAMPLE_MAX_BYTES", 300 * MB)
 
 
 def make_file(path, size):
