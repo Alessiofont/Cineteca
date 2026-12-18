@@ -6,3 +6,5 @@ Pillow==11.0.0
 psutil==6.1.1
 guessit==4.5.5
 pymediainfo==8.0.0
+truststore==0.10.1
+certifi==2025.11.12

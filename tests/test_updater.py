@@ -114,4 +114,16 @@ def test_rete_assente(tmp_path):
     updater = Updater(current_build=5, fetch=boom, download_dir=tmp_path)
     assert updater.check() is None
     assert updater.status.stato == "errore"
-    assert "internet" in updater.status.messaggio
+    assert updater.status.messaggio.startswith("Non riesco a controllare gli aggiornamenti")
+
+
+def test_motivi_degli_errori():
+    import ssl
+    import urllib.error
+
+    from cineteca.updater import describe_error, ssl_context
+
+    cert = urllib.error.URLError(ssl.SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed"))
+    assert describe_error(cert) == "certificato di sicurezza non verificato"
+    assert "tempo scaduto" in describe_error(urllib.error.URLError(TimeoutError("timed out")))
+    assert isinstance(ssl_context(), ssl.SSLContext)

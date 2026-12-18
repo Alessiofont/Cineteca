@@ -5,6 +5,7 @@ Opzioni:
   --solo-server   sviluppo: avvia solo il server e stampa l'indirizzo da aprire nel browser
   --porta N       porta del server (default: casuale; con --solo-server default 8600)
   --verifica      prova della build: carica finestra e area di notifica senza aprirle (codice 0 = ok)
+  --verifica-aggiornamenti  legge latest.json da GitHub come fa l'app (codice 0 = raggiunto)
 """
 
 from __future__ import annotations
@@ -187,6 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--solo-server", action="store_true")
     parser.add_argument("--porta", type=int, default=None)
     parser.add_argument("--verifica", action="store_true")
+    parser.add_argument("--verifica-aggiornamenti", action="store_true")
     args = parser.parse_args(argv)
 
     _fix_streams()
@@ -197,6 +199,11 @@ def main(argv: list[str] | None = None) -> int:
         return run_server_only(args.porta or 8600)
     if args.verifica:
         return verify_build()
+    if args.verifica_aggiornamenti:
+        updater = Updater(current_build=max(1, Updater().current_build))
+        updater.check()
+        log.info("Verifica aggiornamenti: %s — %s", updater.status.stato, updater.status.messaggio)
+        return 0 if updater.status.stato in ("aggiornato", "disponibile") else 4
 
     instance = SingleInstance()
     if not instance.acquire():

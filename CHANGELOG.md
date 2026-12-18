@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1 — Correzione aggiornamenti (18/12/2026)
+
+### Correzioni
+- Su alcuni PC «Controlla aggiornamenti» diceva «Non riesco a controllare gli aggiornamenti» anche con internet funzionante.
+  Causa probabile: Python vede solo i certificati già presenti in Windows e rifiutava la connessione a GitHub.
+  Ora la verifica la fa Windows stesso (truststore), con un elenco di certificati incluso come riserva (certifi).
+- Il messaggio di errore dice il motivo (certificato, tempo scaduto, risposta di GitHub…) e il log registra tutti i dettagli.
+- La CI prova il controllo degli aggiornamenti con il programma compilato su Windows.
+
+### Da fare dopo l'aggiornamento
+- **Una volta sola, a mano:** chi ha la 0.1.0 o la 0.2.0 che non riesce ad aggiornarsi deve scaricare e installare
+  `Cineteca-Setup.exe` dalla release `latest` (sopra la versione installata, i dati restano). Da qui in poi gli aggiornamenti tornano automatici.
+
 ## 0.2.0 — M1 Dischi e scansione (18/12/2026)
 
 ### Novità

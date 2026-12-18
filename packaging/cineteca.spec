@@ -17,11 +17,13 @@ datas += collect_data_files("webview")
 # guessit e babelfish leggono file di dati e metadati del pacchetto
 datas += collect_data_files("guessit") + collect_data_files("babelfish")
 datas += copy_metadata("guessit") + copy_metadata("babelfish") + copy_metadata("rebulk")
+datas += collect_data_files("certifi")  # elenco di certificati di riserva per GitHub
 binaries = collect_dynamic_libs("pymediainfo")  # MediaInfo.dll su Windows
 
 hiddenimports = []
 hiddenimports += collect_submodules("uvicorn")
 hiddenimports += collect_submodules("guessit") + collect_submodules("babelfish") + collect_submodules("rebulk")
+hiddenimports += collect_submodules("truststore")
 hiddenimports += ["pystray._win32", "cineteca._build_info"]
 
 a = Analysis(

@@ -75,6 +75,9 @@ jobs:
             Get-Content "$env:CINETECA_DATA\logs\cineteca.log" -ErrorAction SilentlyContinue
             throw "Verifica della build non riuscita ($($v.ExitCode))"
           }
+          $u = Start-Process -FilePath "dist\Cineteca\Cineteca.exe" -ArgumentList "--verifica-aggiornamenti" -PassThru -Wait
+          Get-Content "$env:CINETECA_DATA\logs\cineteca.log" -ErrorAction SilentlyContinue | Select-String "aggiornamenti" | ForEach-Object { Write-Host $_ }
+          if ($u.ExitCode -ne 0) { throw "Il programma compilato non raggiunge latest.json su GitHub ($($u.ExitCode))" }
           $env:CINETECA_TOKEN = "prova-ci"
           $p = Start-Process -FilePath "dist\Cineteca\Cineteca.exe" -ArgumentList "--solo-server","--porta","8600" -PassThru
           $ok = $false

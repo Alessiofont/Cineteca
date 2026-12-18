@@ -14,10 +14,12 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import ssl
 import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
@@ -87,9 +89,67 @@ class UpdateStatus:
     extra: dict = field(default_factory=dict)
 
 
+def ssl_context() -> ssl.SSLContext:
+    """Contesto TLS per GitHub.
+
+    1. truststore: la verifica la fa Windows, che scarica da solo i certificati principali mancanti
+       (Python da solo vede solo quelli già presenti nel PC e può rifiutare GitHub).
+    2. certifi: elenco di certificati incluso nell'app.
+    3. il contesto normale di Python.
+    """
+    try:
+        import truststore
+
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except Exception:
+        log.debug("truststore non disponibile", exc_info=True)
+    try:
+        import certifi
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        log.debug("certifi non disponibile", exc_info=True)
+    return ssl.create_default_context()
+
+
+def _certifi_context() -> ssl.SSLContext | None:
+    try:
+        import certifi
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return None
+
+
 def _http_get(url: str, timeout: int = 30):
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Cache-Control": "no-cache"})
-    return urllib.request.urlopen(request, timeout=timeout)
+    try:
+        return urllib.request.urlopen(request, timeout=timeout, context=ssl_context())
+    except urllib.error.URLError as exc:
+        # Certificato rifiutato: riprovo con l'elenco incluso nell'app
+        if isinstance(getattr(exc, "reason", None), ssl.SSLError):
+            fallback = _certifi_context()
+            if fallback is not None:
+                log.warning("Verifica TLS di Windows non riuscita (%s): riprovo con certifi", exc.reason)
+                return urllib.request.urlopen(request, timeout=timeout, context=fallback)
+        raise
+
+
+def describe_error(exc: BaseException) -> str:
+    """Motivo breve e comprensibile di un errore di rete."""
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(reason):
+        return "certificato di sicurezza non verificato"
+    if isinstance(reason, ssl.SSLError):
+        return f"errore di connessione protetta ({reason.__class__.__name__})"
+    if isinstance(exc, urllib.error.HTTPError):
+        return f"GitHub ha risposto {exc.code}"
+    if isinstance(reason, TimeoutError) or "timed out" in str(reason):
+        return "GitHub non risponde (tempo scaduto)"
+    if isinstance(reason, OSError) and getattr(reason, "errno", None) in (11001, 11002, -2, -3):
+        return "nome di GitHub non trovato (manca internet?)"
+    text = str(reason) or reason.__class__.__name__
+    return text[:120]
 
 
 class Updater:
@@ -175,9 +235,10 @@ class Updater:
             except UpdateError as exc:
                 self._error(str(exc))
                 return None
-            except Exception as exc:  # rete assente, GitHub irraggiungibile…
-                log.warning("Controllo aggiornamenti non riuscito: %s", exc)
-                self._error("Non riesco a controllare gli aggiornamenti (manca internet?)")
+            except Exception as exc:  # rete assente, GitHub irraggiungibile, certificati…
+                log.warning("Controllo aggiornamenti non riuscito", exc_info=True)
+                self._error(f"Non riesco a controllare gli aggiornamenti: {describe_error(exc)}")
+                self.status.extra = {"errore": repr(exc)[:500]}
                 return None
             finally:
                 self.status.ultimo_controllo = datetime.now().isoformat(timespec="seconds")
@@ -212,7 +273,7 @@ class Updater:
                 return False
             except Exception as exc:
                 log.exception("Scaricamento dell'aggiornamento non riuscito")
-                self._error("Scaricamento non riuscito: riprovo più tardi")
+                self._error(f"Scaricamento non riuscito ({describe_error(exc)}): riprovo più tardi")
                 self._record(FULL_VERSION, manifest.full_version, "errore", repr(exc))
                 return False
             self.status.stato = "installazione"
