@@ -16,12 +16,18 @@ from pathlib import Path
 from typing import Any, Callable
 
 from fastapi import FastAPI, HTTPException, Request
+import os
+import re
+import subprocess
+
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import BUILD, FULL_VERSION, VERSION, autostart, paths
+from . import BUILD, FULL_VERSION, VERSION, autostart, catalog, paths, secret
 from .db import Database
+from .net import NetError
+from .tmdb import TmdbClient
 from .library import FolderError, Library
 from .updater import Updater
 
@@ -41,7 +47,34 @@ class FolderAdd(BaseModel):
 CATEGORIES = {"film", "episodio", "brano", "ignorato"}
 
 
+class ChooseTitle(BaseModel):
+    wikidata_id: str = Field(pattern=r"^Q\d+$")
+
+
+class ManualTitle(BaseModel):
+    titolo: str = Field(min_length=1, max_length=200)
+    anno: int | None = Field(default=None, ge=1880, le=2100)
+
+
+def default_opener(path: str) -> None:
+    if sys.platform == "win32":
+        os.startfile(path)  # type: ignore[attr-defined]  # programma predefinito di Windows
+    else:
+        subprocess.Popen(["xdg-open", path])
+
+
+def default_reveal(path: str) -> None:
+    if sys.platform == "win32":
+        subprocess.Popen(["explorer", "/select,", path])
+    else:
+        subprocess.Popen(["xdg-open", os.path.dirname(path)])
+
+
+POSTER_NAME = re.compile(r"^[A-Za-z0-9_-]{1,80}\.jpg$")
+
+
 class SettingsUpdate(BaseModel):
+    chiave_tmdb: str | None = Field(default=None, max_length=400)
     avvio_con_windows: bool | None = None
     apri_finestra_all_avvio: bool | None = None
     dimensione_testo: int | None = Field(default=None)
@@ -59,7 +92,14 @@ def create_app(
     web_dir: Path | None = None,
     library: Library | None = None,
     pick_folder: Callable[[], str | None] | None = None,
+    enricher=None,
+    opener: Callable[[str], None] | None = None,
+    reveal: Callable[[str], None] | None = None,
+    tmdb_check: Callable[[str], bool] | None = None,
 ) -> FastAPI:
+    opener = opener or default_opener
+    reveal = reveal or default_reveal
+    tmdb_check = tmdb_check or (lambda key: TmdbClient(key).check())
     app = FastAPI(title="Cineteca", version=FULL_VERSION, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.allowed_hosts = {"127.0.0.1", "localhost", "testserver"}
 
@@ -73,7 +113,8 @@ def create_app(
             if not hmac.compare_digest(sent, token):
                 return JSONResponse({"detail": "Gettone mancante o errato"}, status_code=403)
         response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store" if request.url.path.startswith("/api/") else "no-cache"
+        if "Cache-Control" not in response.headers:
+            response.headers["Cache-Control"] = "no-store" if request.url.path.startswith("/api/") else "no-cache"
         return response
 
     # --- info -----------------------------------------------------------------
@@ -99,6 +140,7 @@ def create_app(
             "dimensione_testo": int(db.get_setting("dimensione_testo", "20") or 20),
             "dimensioni_testo": list(TEXT_SIZES),
             "aggiornamenti_automatici": _bool(db.get_setting("aggiornamenti_automatici", "1")),
+            "tmdb_configurata": bool(db.get_setting("chiave_tmdb")),
         }
 
     @app.get("/api/impostazioni")
@@ -115,6 +157,23 @@ def create_app(
             db.set_setting("apri_finestra_all_avvio", "1" if update.apri_finestra_all_avvio else "0")
         if update.aggiornamenti_automatici is not None:
             db.set_setting("aggiornamenti_automatici", "1" if update.aggiornamenti_automatici else "0")
+        if update.chiave_tmdb is not None:
+            key = update.chiave_tmdb.strip()
+            if not key:
+                with db.write() as conn:
+                    conn.execute("DELETE FROM impostazioni WHERE chiave = 'chiave_tmdb'")
+            else:
+                try:
+                    ok = tmdb_check(key)
+                except NetError as exc:
+                    raise HTTPException(503, "Non riesco a verificare la chiave: serve internet") from exc
+                if not ok:
+                    raise HTTPException(422, "Chiave TMDB non valida")
+                db.set_setting("chiave_tmdb", secret.protect(key))
+                with db.write() as conn:
+                    conn.execute("UPDATE titoli SET tmdb_da_fare = 1 WHERE locandina_fonte IS NOT 'tmdb'")
+                if enricher is not None:
+                    enricher.wake()
         if update.avvio_con_windows is not None:
             if not autostart.supported():
                 raise HTTPException(409, "L'avvio con Windows si imposta solo dalla versione installata")
@@ -222,6 +281,97 @@ def create_app(
         except FolderError as exc:
             raise HTTPException(422, str(exc)) from exc
         return {"ok": True}
+
+    # --- film e serie ---------------------------------------------------------------------
+
+    def title_or_404(titolo_id: int) -> dict:
+        detail = catalog.title_detail(db, titolo_id)
+        if detail is None:
+            raise HTTPException(404, "Scheda non trovata")
+        return detail
+
+    def search_status() -> dict:
+        return enricher.status() if enricher is not None else {}
+
+    @app.get("/api/film")
+    def films(ordine: str = "titolo", q: str | None = None) -> dict[str, Any]:
+        return {"film": catalog.films(db, ordine, (q or "").strip() or None), "ricerca": search_status()}
+
+    @app.get("/api/serie")
+    def series(q: str | None = None) -> dict[str, Any]:
+        return {"serie": catalog.series(db, (q or "").strip() or None), "ricerca": search_status()}
+
+    @app.get("/api/titoli/{titolo_id}")
+    def title(titolo_id: int) -> dict[str, Any]:
+        return title_or_404(titolo_id)
+
+    @app.get("/api/titoli/{titolo_id}/alternative")
+    def alternatives(titolo_id: int, q: str | None = None) -> dict[str, Any]:
+        title_or_404(titolo_id)
+        if enricher is None:
+            raise HTTPException(503, "La ricerca online non è attiva")
+        try:
+            return {"alternative": enricher.alternatives(titolo_id, q)}
+        except NetError as exc:
+            raise HTTPException(503, "Per cercare serve internet") from exc
+
+    @app.post("/api/titoli/{titolo_id}/scegli")
+    def choose(titolo_id: int, body: ChooseTitle) -> dict[str, Any]:
+        title_or_404(titolo_id)
+        if enricher is None:
+            raise HTTPException(503, "La ricerca online non è attiva")
+        try:
+            new_id = enricher.choose(titolo_id, body.wikidata_id)
+        except NetError as exc:
+            raise HTTPException(503, "Per cercare serve internet") from exc
+        except LookupError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return {"id": new_id}
+
+    @app.post("/api/titoli/{titolo_id}/nome")
+    def manual_name(titolo_id: int, body: ManualTitle) -> dict[str, Any]:
+        title_or_404(titolo_id)
+        catalog.set_manual_title(db, titolo_id, body.titolo, body.anno)
+        return {"id": titolo_id}
+
+    def file_or_error(file_id: int) -> str:
+        rows = db.query(
+            "SELECT f.percorso, d.radice, d.percorso AS disco_percorso, d.tipo AS disco_tipo, d.collegato, d.id AS disco_id,"
+            f" {catalog.DISK_NAME_SQL} AS disco FROM file f JOIN dischi d ON d.id = f.disco_id WHERE f.id = ?",
+            (file_id,),
+        )
+        if not rows:
+            raise HTTPException(404, "File non trovato")
+        r = rows[0]
+        path = catalog.file_path(r)
+        if not r["collegato"] or not path or not os.path.exists(path):
+            raise HTTPException(409, detail={"messaggio": f"Collega il disco «{r['disco']}»",
+                                             "disco": r["disco"], "disco_id": r["disco_id"]})
+        return path
+
+    @app.post("/api/file/{file_id}/apri")
+    def open_file(file_id: int) -> dict[str, Any]:
+        path = file_or_error(file_id)
+        try:
+            opener(path)
+        except OSError as exc:
+            raise HTTPException(500, "Windows non ha un programma per aprire questo file") from exc
+        return {"ok": True}
+
+    @app.post("/api/file/{file_id}/cartella")
+    def open_folder(file_id: int) -> dict[str, Any]:
+        reveal(file_or_error(file_id))
+        return {"ok": True}
+
+    @app.get("/img/locandine/{name}", include_in_schema=False)
+    def poster(name: str):
+        if not POSTER_NAME.match(name):
+            raise HTTPException(404)
+        folder = getattr(enricher, "images_dir", None) or (paths.cache_dir() / "locandine")
+        path = folder / name
+        if not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
 
     # --- interfaccia ----------------------------------------------------------------
 

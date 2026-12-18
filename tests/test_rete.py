@@ -48,3 +48,30 @@ def test_locandina_commons(wd):
     assert url, "Metropolis (1927) dovrebbe avere un'immagine su Commons"
     data = wd.http.get(url)
     assert len(data) > 5000
+
+
+def test_tempi_per_scheda(capsys):
+    """Misura quanto costa una scheda completa (ricerca + dettagli + nomi + trama)."""
+    import time
+
+    from cineteca.net import HttpClient
+
+    timings = []
+
+    class TimedHttp(HttpClient):
+        def get(self, url, params=None, headers=None):
+            t = time.perf_counter()
+            try:
+                return super().get(url, params, headers)
+            finally:
+                kind = (params or {}).get("action") or (params or {}).get("list") or url.split("/")[2]
+                timings.append((kind, round(time.perf_counter() - t, 2)))
+
+    wd = WikidataClient(TimedHttp(pause=0.2))
+    t0 = time.perf_counter()
+    best = wd.search("I soliti ignoti", "film", 1958)[0]
+    wd.summary(best)
+    total = time.perf_counter() - t0
+    with capsys.disabled():
+        print(f"\nTEMPI scheda completa: {total:.2f}s → {timings}")
+    assert total < 30

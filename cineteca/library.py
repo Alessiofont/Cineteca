@@ -143,6 +143,7 @@ class Library:
         self._volumes: dict[int, Volume] = {}
         self._threads: list[threading.Thread] = []
         self._detect_lock = threading.RLock()  # rilevamento e cartelle non si accavallano
+        self.after_scan: Callable[[], None] | None = None  # es. sveglia la ricerca delle schede
 
     # --- avvio e arresto ---------------------------------------------------------
 
@@ -314,6 +315,11 @@ class Library:
                     log.debug("Notifica non mostrata", exc_info=True)
         log.info("Lettura di %s: %s (%s nuovi, %s modificati, %s tolti)", progress.nome, esito,
                  progress.nuovi, progress.modificati, progress.rimossi)
+        if self.after_scan is not None:
+            try:
+                self.after_scan()
+            except Exception:  # pragma: no cover
+                log.debug("after_scan non riuscito", exc_info=True)
         return esito
 
     def _finish(self, disco_id: int, scan_id: int, progress: Progress, esito: str, messaggio: str | None) -> None:

@@ -20,9 +20,10 @@ export function initToken () {
 }
 
 export class ApiError extends Error {
-  constructor (message, status) {
+  constructor (message, status, data) {
     super(message)
     this.status = status
+    this.data = data
   }
 }
 
@@ -35,8 +36,12 @@ async function request (method, path, body) {
   let data = null
   try { data = await res.json() } catch { data = null }
   if (!res.ok) {
-    const detail = data && typeof data.detail === 'string' ? data.detail : `Errore ${res.status}`
-    throw new ApiError(detail, res.status)
+    const d = data && data.detail
+    let message = `Errore ${res.status}`
+    if (typeof d === 'string') message = d
+    else if (d && typeof d.messaggio === 'string') message = d.messaggio
+    else if (Array.isArray(d) && d[0] && d[0].msg) message = 'Dati non validi'
+    throw new ApiError(message, res.status, d && typeof d === 'object' ? d : null)
   }
   return data
 }

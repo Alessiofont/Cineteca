@@ -135,3 +135,87 @@ def test_api_cartelle(lib_client):
     assert lib_client.delete(f"/api/cartelle/{r.json()['id']}").status_code == 200
     seagate = [d for d in lib_client.get("/api/dischi").json()["dischi"] if d["tipo"] != "cartella"][0]
     assert lib_client.delete(f"/api/cartelle/{seagate['id']}").status_code == 422
+
+
+@pytest.fixture
+def m2_client(tmp_path):
+    from cineteca import catalog
+    from cineteca.enricher import Enricher
+    from cineteca.tmdb import TmdbClient
+    from cineteca.wikidata import WikidataClient
+
+    from .fake_online import FakeHttp
+
+    disk = tmp_path / "E"
+    (disk / "Film").mkdir(parents=True)
+    (disk / "Film" / "La dolce vita 1960.avi").write_bytes(b"x")
+    db = Database(tmp_path / "c.db")
+    with db.write() as conn:
+        conn.execute("INSERT INTO dischi (id, chiave, tipo, etichetta, radice, collegato) VALUES (1, 'VOL:1', 'disco', 'WD', ?, 1)", (str(disk),))
+        conn.execute("INSERT INTO dischi (id, chiave, tipo, etichetta, radice, collegato) VALUES (2, 'VOL:2', 'disco', 'Seagate', 'Z:\\\\', 0)")
+        conn.execute("INSERT INTO file (id, disco_id, percorso, nome, estensione, tipo, dimensione, modificato, categoria, titolo, anno)"
+                     " VALUES (1, 1, 'Film/La dolce vita 1960.avi', 'La dolce vita 1960.avi', '.avi', 'video', 1, 0, 'film', 'La dolce vita', 1960)")
+        conn.execute("INSERT INTO file (id, disco_id, percorso, nome, estensione, tipo, dimensione, modificato, categoria, titolo, anno)"
+                     " VALUES (2, 2, 'Il sorpasso.avi', 'Il sorpasso.avi', '.avi', 'video', 1, 0, 'film', 'Il sorpasso', 1962)")
+    http = FakeHttp()
+    enr = Enricher(db, wikidata=WikidataClient(http), tmdb_factory=lambda k: TmdbClient(k, http), http=http, images_dir=tmp_path / "loc")
+    catalog.link_files(db)
+    while enr.run_batch():
+        pass
+    opened = []
+    app = create_app(db, Updater(current_build=0), TOKEN, web_dir=tmp_path, enricher=enr,
+                     opener=opened.append, reveal=opened.append, tmdb_check=lambda k: k == "buona")
+    with TestClient(app) as c:
+        c.headers["X-Cineteca"] = TOKEN
+        c.opened = opened
+        c.db = db
+        yield c
+    db.close()
+
+
+def test_api_film_e_scheda(m2_client):
+    data = m2_client.get("/api/film").json()
+    titles = [f["titolo"] for f in data["film"]]
+    assert titles == ["Il sorpasso", "La dolce vita"]
+    assert "da_cercare" in data["ricerca"]
+    dolce = [f for f in data["film"] if f["titolo"] == "La dolce vita"][0]
+    assert dolce["collegato"] is True and dolce["locandina"].startswith("/img/locandine/")
+    assert m2_client.get("/api/film", params={"q": "Mastroianni"}).json()["film"][0]["titolo"] in titles
+    assert [f["titolo"] for f in m2_client.get("/api/film", params={"ordine": "anno"}).json()["film"]] == ["La dolce vita", "Il sorpasso"]
+
+    detail = m2_client.get(f"/api/titoli/{dolce['id']}").json()
+    assert detail["regia"] == ["Federico Fellini"] and detail["copie"][0]["file_id"] == 1
+    assert m2_client.get("/api/titoli/999").status_code == 404
+
+    poster = m2_client.get(dolce["locandina"])
+    assert poster.status_code == 200 and poster.headers["content-type"] == "image/jpeg"
+    assert m2_client.get("/img/locandine/..%2Fc.db").status_code == 404
+
+
+def test_api_guarda(m2_client):
+    assert m2_client.post("/api/file/1/apri").json() == {"ok": True}
+    assert m2_client.opened and m2_client.opened[0].endswith("La dolce vita 1960.avi")
+    r = m2_client.post("/api/file/2/apri")
+    assert r.status_code == 409 and r.json()["detail"]["disco"] == "Seagate"
+    assert m2_client.post("/api/file/99/apri").status_code == 404
+
+
+def test_api_correzione(m2_client):
+    dolce = [f for f in m2_client.get("/api/film").json()["film"] if f["titolo"] == "La dolce vita"][0]
+    alts = m2_client.get(f"/api/titoli/{dolce['id']}/alternative", params={"q": "La dolce vita"}).json()["alternative"]
+    assert {a["wikidata_id"] for a in alts} == {"Q18407", "Q900001"}
+    new = m2_client.post(f"/api/titoli/{dolce['id']}/scegli", json={"wikidata_id": "Q900001"}).json()
+    assert m2_client.get(f"/api/titoli/{new['id']}").json()["anno"] == 2025
+    assert m2_client.post(f"/api/titoli/{new['id']}/scegli", json={"wikidata_id": "nonvalido"}).status_code == 422
+    m2_client.post(f"/api/titoli/{new['id']}/nome", json={"titolo": "Vacanze", "anno": 1970})
+    assert m2_client.get(f"/api/titoli/{new['id']}").json()["titolo"] == "Vacanze"
+
+
+def test_api_chiave_tmdb(m2_client):
+    assert m2_client.put("/api/impostazioni", json={"chiave_tmdb": "cattiva"}).status_code == 422
+    data = m2_client.put("/api/impostazioni", json={"chiave_tmdb": "buona"}).json()
+    assert data["tmdb_configurata"] is True and "chiave_tmdb" not in data
+    stored = m2_client.db.get_setting("chiave_tmdb")
+    assert "buona" not in stored
+    assert m2_client.db.query("SELECT COUNT(*) FROM titoli WHERE tmdb_da_fare = 1")[0][0] == 2
+    assert m2_client.put("/api/impostazioni", json={"chiave_tmdb": ""}).json()["tmdb_configurata"] is False

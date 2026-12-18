@@ -23,6 +23,7 @@ import time
 from . import FULL_VERSION, paths
 from .db import Database
 from .instance import SingleInstance, notify_running
+from .enricher import Enricher
 from .library import Library
 from .server import create_app
 from .tray import Tray
@@ -134,9 +135,12 @@ def run_server_only(port: int) -> int:
     db = Database()
     updater = Updater()
     library = Library(db, notify=lambda text: log.info("Notifica: %s", text))
+    enricher = Enricher(db)
+    library.after_scan = enricher.wake
     library.start()
+    enricher.start()
     token = os.environ.get("CINETECA_TOKEN") or secrets.token_urlsafe(24)
-    app = create_app(db, updater, token, library=library)
+    app = create_app(db, updater, token, library=library, enricher=enricher)
     server = ServerThread(app, port)
     server.start()
     print(f"Cineteca {FULL_VERSION} (solo server)")
@@ -231,6 +235,8 @@ def main(argv: list[str] | None = None) -> int:
     updater.cleanup_old()
 
     library = Library(db, notify=lambda text: shell.tray.notify(text) if shell.tray else None)
+    enricher = Enricher(db)
+    library.after_scan = enricher.wake
 
     def pick_folder() -> str | None:
         if shell.window is None:
@@ -242,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
         return result[0] if isinstance(result, (list, tuple)) else str(result)
 
     token = secrets.token_urlsafe(32)
-    server = ServerThread(create_app(db, updater, token, library=library, pick_folder=pick_folder), args.porta or 0)
+    server = ServerThread(create_app(db, updater, token, library=library, pick_folder=pick_folder, enricher=enricher), args.porta or 0)
     server.start()
     url = f"http://127.0.0.1:{server.port}/?t={token}"
     log.info("Server locale sulla porta %s", server.port)
@@ -266,7 +272,7 @@ def main(argv: list[str] | None = None) -> int:
         threading.Thread(target=updater.check_and_install, kwargs={"manual": True}, daemon=True).start()
 
     shell.tray = Tray(on_open=shell.show, on_updates=check_now, on_quit=shell.quit)
-    shell.on_quit_extra += [updater.stop, library.stop, server.stop]
+    shell.on_quit_extra += [updater.stop, library.stop, enricher.stop, server.stop]
 
     instance.listen(lambda: shell.show())
 
@@ -274,6 +280,7 @@ def main(argv: list[str] | None = None) -> int:
         shell.tray.start()
         updater.start()
         library.start()
+        enricher.start()
 
     webview.start(
         started,

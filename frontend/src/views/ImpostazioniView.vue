@@ -5,6 +5,22 @@ import { store, saveSettings, refreshUpdate } from '../store.js'
 import AppIcon from '../components/AppIcon.vue'
 
 const saving = ref('')
+const tmdbKey = ref('')
+const tmdbMsg = ref('')
+
+async function saveTmdb (value) {
+  tmdbMsg.value = ''
+  saving.value = 'chiave_tmdb'
+  try {
+    await saveSettings({ chiave_tmdb: value })
+    tmdbKey.value = ''
+    tmdbMsg.value = value ? 'Chiave salvata: completo le schede con locandine e trame di TMDB.' : 'Chiave tolta.'
+  } catch (e) {
+    tmdbMsg.value = e.message
+  } finally {
+    saving.value = ''
+  }
+}
 const errore = ref('')
 const s = computed(() => store.settings)
 const u = computed(() => store.update)
@@ -105,6 +121,27 @@ function when (iso) {
       </section>
 
       <section class="card group">
+        <h2>Schede dei film</h2>
+        <p class="muted">
+          Le schede arrivano da Wikidata e Wikipedia, senza bisogno di niente. Per avere le locandine e le trame in italiano
+          di quasi tutti i film si può aggiungere una chiave gratuita di TMDB (si crea con un account su themoviedb.org,
+          alla voce Impostazioni › API). La chiave resta solo su questo computer, cifrata.
+        </p>
+        <div class="row">
+          <div class="row-text">
+            <div class="row-title">Chiave TMDB: {{ s.tmdb_configurata ? 'inserita' : 'non inserita' }}</div>
+          </div>
+          <button v-if="s.tmdb_configurata" type="button" class="btn" :disabled="saving === 'chiave_tmdb'" @click="saveTmdb('')">Togli la chiave</button>
+        </div>
+        <form class="tmdb" @submit.prevent="saveTmdb(tmdbKey)">
+          <label for="tmdb">{{ s.tmdb_configurata ? 'Sostituisci la chiave' : 'Chiave API o token di lettura' }}</label>
+          <input id="tmdb" v-model="tmdbKey" type="password" autocomplete="off" class="field" placeholder="Incolla qui la chiave">
+          <button type="submit" class="btn btn-primary" :disabled="!tmdbKey.trim() || saving === 'chiave_tmdb'">Salva la chiave</button>
+        </form>
+        <p v-if="tmdbMsg" class="status" role="status">{{ tmdbMsg }}</p>
+      </section>
+
+      <section class="card group">
         <h2>Aggiornamenti</h2>
         <div class="row">
           <div class="row-text">
@@ -192,4 +229,7 @@ function when (iso) {
 .bar > div { height: 100%; background: var(--accent); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .err { color: var(--warn); font-weight: 700; }
+.tmdb { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.tmdb label { font-weight: 700; }
+.field { flex: 1 1 18rem; min-height: 2.6rem; padding: 0 0.8rem; border-radius: var(--radius); border: 2px solid var(--field); background: var(--bg); color: var(--text); }
 </style>
