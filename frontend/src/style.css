@@ -1,0 +1,90 @@
+:root {
+  --bg: #14110F;
+  --surface: #1F1B18;
+  --surface-2: #241F1B;
+  --line: #2E2925;
+  --line-strong: #4A423B;
+  --field: #3A332D;
+  --text: #F4EFE8;
+  --muted: #B8AEA3;
+  --soft: #D8CFC5;
+  --accent: #F2B544;
+  --accent-hover: #FFD27A;
+  --on-accent: #1A1410;
+  --ok: #9FD9A5;
+  --warn: #E8B9A0;
+  --radius: 0.7rem;
+  font-size: 20px; /* cambiato dalle Impostazioni */
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+
+body {
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--accent); }
+a:hover { color: var(--accent-hover); }
+button, input, select { font: inherit; }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+h1, h2, h3 { margin: 0; line-height: 1.15; }
+h1 { font-size: 2.2rem; }
+h2 { font-size: 1.4rem; }
+p { margin: 0; }
+
+.muted { color: var(--muted); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  padding: 0 1.1rem;
+  border-radius: var(--radius);
+  border: 2px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:hover { border-color: var(--text); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.btn-sel { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+.card {
+  background: var(--surface);
+  border-radius: 0.8rem;
+  padding: 1.2rem 1.4rem;
+}
+
+.page {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.6rem 2rem 3.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

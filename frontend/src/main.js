@@ -1,0 +1,33 @@
+import { createApp } from 'vue'
+import { createRouter, createWebHashHistory } from 'vue-router'
+import '@fontsource/atkinson-hyperlegible/400.css'
+import '@fontsource/atkinson-hyperlegible/700.css'
+import './style.css'
+import App from './App.vue'
+import { initToken } from './api.js'
+import FilmView from './views/FilmView.vue'
+import SerieView from './views/SerieView.vue'
+import MusicaView from './views/MusicaView.vue'
+import DischiView from './views/DischiView.vue'
+import ImpostazioniView from './views/ImpostazioniView.vue'
+
+initToken()
+
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes: [
+    { path: '/', redirect: '/film' },
+    { path: '/film', component: FilmView, meta: { title: 'Film' } },
+    { path: '/serie', component: SerieView, meta: { title: 'Serie TV' } },
+    { path: '/musica', component: MusicaView, meta: { title: 'Musica' } },
+    { path: '/dischi', component: DischiView, meta: { title: 'Dischi' } },
+    { path: '/impostazioni', component: ImpostazioniView, meta: { title: 'Impostazioni' } },
+    { path: '/:pathMatch(.*)*', redirect: '/film' }
+  ]
+})
+
+router.afterEach((to) => {
+  document.title = to.meta.title ? `${to.meta.title} — Cineteca` : 'Cineteca'
+})
+
+createApp(App).use(router).mount('#app')

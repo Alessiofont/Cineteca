@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+build/
+dist/
+cineteca/web/
+cineteca/_build_info.py
+frontend/node_modules/
+frontend/dist/
+packaging/icon.ico
+packaging/Output/
+*.log
+packaging/notes.md

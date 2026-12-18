@@ -1,0 +1,153 @@
+# Cineteca — Specifiche
+
+Approvate il 18/12/2026 insieme al mockup (https://claude.ai/artifact/QtyFhwMLBm3YcD5h7iUkkw).
+Da qui in poi questo file è la fonte di verità; il documento di avvio nel progetto AleServer resta come storia delle decisioni.
+
+---
+
+## 1. Cos'è
+
+Programma per Windows che cataloga in automatico **film, serie TV e musica** sparsi su tanti hard disk esterni.
+È pensato per il nonno di un amico: lui deve solo collegare un disco, al resto pensa l'app.
+
+**Principi**
+- **Zero configurazione:** si installa, parte con Windows e lavora da sola.
+- **Sola lettura:** l'app non rinomina, non sposta e non cancella mai nulla sui dischi.
+- **Semplice da guardare:** locandine grandi, testo grande, poche schede, ogni tasto ha la sua scritta (niente tasti con la sola icona).
+- **Tutto visibile:** niente PIN e niente area nascosta; anche le correzioni sono a portata di mano.
+
+## 2. Decisioni prese
+
+| Tema | Scelta |
+|---|---|
+| Nome | **Cineteca** |
+| Piattaforma | PC **Windows 11**, programma installabile, **parte all'avvio di Windows** |
+| Serie TV | **Scaffale a parte** |
+| Video personali/brevi | **Ignorati** (non entrano in catalogo) |
+| Quantità di dati | circa **5 TB** in tutto |
+| Riproduzione | **Sul PC stesso**, con un lettore integrato |
+| Riconoscimento | **Online, ibrido e senza segreti pubblici:** film e serie da **Wikidata/Wikipedia** (libere, senza chiave) e, se in Impostazioni c'è una chiave **TMDB**, anche da lì per locandine e trame migliori. Musica dai tag + MusicBrainz/Cover Art Archive (senza chiave) |
+| Dischi | **Sola lettura** |
+| Schermata principale | **Griglia di locandine grandi** |
+| Disco non collegato | **I titoli restano in catalogo.** Al clic compare «Collega il disco "WD Rosso 2TB"» e il film parte da solo appena il disco viene collegato |
+| Aggiornamenti | **Automatici:** ogni push su `main` produce una build e l'app si aggiorna da sola |
+| Repo | **Pubblico** su GitHub (`Alessiofont/Cineteca`) |
+| Casi dubbi | **Miglior ipotesi:** si prende il risultato migliore e lo si può correggere dopo |
+| Gestione | **Tutto visibile,** nessun PIN |
+| Extra in v1 | **Continua a guardare**, **Preferiti e «già visto»**, **Filtri per genere, anno e attore** |
+| Aspetto | tema scuro «sala cinema» con accento ambra, font **Atkinson Hyperlegible**, testo base 20 px, tasti alti almeno 48 px (dal mockup approvato) |
+
+## 3. Funzioni
+
+### 3.1 Avvio e presenza
+- Parte con Windows e si mette nell'area di notifica (icona vicino all'orologio, con il menu «Apri Cineteca» / «Controlla aggiornamenti» / «Esci»).
+- Chiudendo la finestra l'app resta attiva nell'area di notifica.
+- Facoltativo: la finestra si apre già all'avvio di Windows (da Impostazioni, attivo di default).
+- Una sola istanza: se la si riapre, torna in primo piano quella già aperta.
+
+### 3.2 Rilevamento dei dischi
+- Controlla i dischi ogni pochi secondi. Ogni disco nuovo o ricollegato viene scansionato da solo.
+- Ogni disco è riconosciuto dal **numero di serie del volume** (più l'etichetta), non dalla lettera: E: oggi e F: domani restano lo stesso disco.
+- Il disco di sistema (C:) è escluso. Da Impostazioni si possono aggiungere a mano cartelle del PC (es. `C:\Users\Nonno\Video`).
+- Notifica di Windows a fine scansione: «Disco "WD Rosso 2TB": 23 film e 4 album nuovi».
+- Scheda **Dischi:** nome, collegato o no, spazio, numero di film e brani, ultima scansione. Si può dare un nome amichevole al disco (es. «Disco western»).
+
+### 3.3 Scansione
+- Visita tutte le cartelle e salta quelle di sistema (`$RECYCLE.BIN`, `System Volume Information`, `Windows`, `Program Files`…).
+- **Video:** mkv, mp4, avi, mov, wmv, mpg/mpeg, m4v, ts, vob/ISO DVD, flv, webm, divx.
+- **Audio:** mp3, flac, m4a/aac, wav, ogg, opus, wma, ape, aiff.
+- **Incrementale:** ogni file si ricorda con percorso + dimensione + data di modifica; alle scansioni successive si elaborano solo le novità.
+- I file che spariscono da un disco collegato vengono tolti dal catalogo; quelli di un disco scollegato restano.
+- Durata e qualità (risoluzione, audio) lette dal file.
+
+### 3.4 Riconoscimento di film e serie
+1. Dal nome del file e della cartella si ricavano titolo, anno e indizi (risoluzione, «ITA»…). Esempio: `Il.Buono.Il.Brutto.Il.Cattivo.1966.ITA.DVDRip.avi` → «Il buono, il brutto, il cattivo», 1966.
+2. **Ricerca a due fonti:**
+   - **Wikidata (sempre, senza chiave):** film (Q11424) o serie (Q5398426) per titolo italiano o originale. Fornisce titolo italiano, anno, generi, regista, attori, durata e l'identificativo TMDB/IMDb. La trama arriva dall'introduzione della voce di Wikipedia in italiano (in inglese se manca); la locandina solo quando è su Commons (succede soprattutto con i film vecchi).
+   - **TMDB (solo se c'è una chiave in Impostazioni):** usa l'identificativo trovato su Wikidata, oppure fa una ricerca in italiano. Aggiunge locandina, sfondo e trama in italiano, e completa ciò che manca.
+   - Il risultato migliore si sceglie in base a titolo simile, anno uguale o vicino e durata compatibile.
+3. Si salvano titolo italiano e originale, anno, locandina (in cache sul PC), trama, generi, regista, primi attori e durata. **Senza locandina** si genera una copertina pulita con titolo e anno su fondo colorato, sempre leggibile.
+4. **Miglior ipotesi:** si prende sempre il risultato migliore. Ogni scheda ha il tasto **«Non è questo film»**, che mostra 5 alternative e una ricerca libera.
+5. Senza internet il film entra con il nome ripulito e viene arricchito appena torna la rete.
+- Video riconosciuti come episodi (`S01E02`, `1x02`, cartelle «Stagione 1») → scaffale **Serie TV**: serie → stagioni → episodi, con locandina e trama della serie dalle stesse fonti dei film. «Continua a guardare» propone l'episodio successivo.
+- Video personali o brevi vengono **ignorati**: durata sotto i 40 minuti senza corrispondenza con un film, oppure nomi da fotocamera o telefono (`VID_2019…`, `MOV_0012`, `DSC…`). Gli episodi delle serie non vengono scartati per la durata.
+
+### 3.5 Riconoscimento musica
+- Dati letti dai tag (artista, album, titolo, traccia, anno, genere).
+- Senza tag si ricava tutto dalle cartelle: `Artista\Album\01 - Titolo.mp3`.
+- Copertina: prima quella dentro il file, poi `folder.jpg`/`cover.jpg` nella cartella, poi online (MusicBrainz / Cover Art Archive).
+- Si naviga per **Artisti → Album → Brani**, più per **Generi**.
+
+### 3.6 Riproduzione
+- **Lettore integrato** (mpv incluso nell'installer): legge praticamente tutti i formati senza installare codec.
+- Film a schermo intero con comandi grandi: Pausa, Avanti 10 s, Indietro 10 s, Volume, Esci. Si comanda anche da tastiera (spazio, frecce, Esc).
+- **Continua a guardare:** la posizione si salva da sola. Riaprendo un film compare «Riprendi da 1:12:30» oppure «Ricomincia dall'inizio».
+- Musica: barra del lettore in fondo alla finestra con Riproduci/Pausa, Successivo, Precedente e Volume; si può ascoltare un album intero o un artista in ordine casuale.
+- Su disco scollegato: messaggio grande con il nome del disco; quando il disco arriva, il film parte da solo.
+
+### 3.7 Preferiti, già visto, filtri
+- Tasti **«Preferito»** e **«Già visto»** su ogni scheda, con un segno sulla locandina.
+- Un film diventa «già visto» da solo quando arriva al 90%.
+- **Filtri dei film:** genere, decennio/anno, attore, regista, solo preferiti, da vedere/già visti, solo dischi collegati.
+- **Cerca:** un'unica casella per titoli, attori, registi, artisti, album e brani.
+
+### 3.8 Schermate
+- **Film:** riga «Continua a guardare», poi la griglia di locandine con i filtri in alto.
+- **Serie TV:** griglia delle serie → stagioni → episodi, con il segno «già visto» per ogni episodio.
+- **Scheda film:** locandina, titolo, anno, durata, trama, generi, regista, attori (cliccabili → filtro), disco in cui si trova, tasti «Guarda», «Preferito», «Già visto», «Non è questo film», «Apri cartella».
+- **Musica:** griglia di copertine (Artisti / Album / Generi).
+- **Cerca**, **Dischi**, **Impostazioni** (avvio con Windows, apertura della finestra all'avvio, dimensione del testo, cartelle extra, chiave TMDB, controllo aggiornamenti, rifai la scansione).
+- Testo grande (base 20 px, regolabile), contrasto alto. Si usa bene con il mouse.
+
+## 4. Scelte tecniche
+
+| Livello | Scelta |
+|---|---|
+| Linguaggio | **Python 3.12** |
+| Interfaccia | **Vue 3 + Vite** dentro una finestra **pywebview** (WebView2 di Windows 11) |
+| Backend locale | **FastAPI** + uvicorn su `127.0.0.1` con porta casuale, raggiungibile solo dal PC |
+| Database | **SQLite** in WAL con migrazioni numerate (`cineteca/migrations/NNN_*.sql`), in `%LOCALAPPDATA%\Cineteca` insieme a log e cache |
+| Dischi | `psutil` + API Windows (`GetVolumeInformation`) per il numero di serie |
+| Nomi dei file | `guessit` |
+| Metadati | Wikidata (SPARQL + `wbsearchentities`) e Wikipedia REST (riassunto); TMDB facoltativo; MusicBrainz + Cover Art Archive; `mutagen` per i tag audio; `pymediainfo` per durata e qualità |
+| Lettore | **mpv** incluso, comandato via IPC |
+| Area di notifica | `pystray`; notifiche di Windows |
+| Istanza unica | porta fissa locale `127.0.0.1:48517`: la seconda istanza chiede alla prima di mostrarsi ed esce |
+| Pacchetto | **PyInstaller** (cartella) + installer **Inno Setup** per l'utente corrente (niente permessi di amministratore), in `%LOCALAPPDATA%\Programs\Cineteca` |
+| Avvio con Windows | voce `Cineteca` in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` con `--avvio`; la scrive l'installer e la gestisce l'interruttore in Impostazioni |
+| CI | **GitHub Actions** `windows-latest`: test → build frontend → PyInstaller → Inno Setup → release `latest` |
+| Aggiornamento | all'avvio (dopo 1 minuto) e ogni 6 ore l'app legge `latest.json` dalla release `latest`; se il numero di build è più alto scarica l'installer, controlla lo SHA-256, lo avvia in silenzio e si chiude; l'installer la riapre |
+| Versioni | file `VERSION` + numero di build della CI: `0.1.0+57`. Le build locali sono `+0` e non si aggiornano da sole |
+
+**Release:** un solo tag mobile `latest`, riscritto dalla CI a ogni push su `main`. Nessun tag di versione.
+Indirizzi fissi: `https://github.com/Alessiofont/Cineteca/releases/download/latest/latest.json` e `.../Cineteca-Setup.exe`.
+
+**Nessun segreto pubblico:** nessuna chiave né nel repo né nell'exe. La chiave TMDB è facoltativa e si inserisce in Impostazioni, salvata cifrata con DPAPI di Windows per l'utente. Wikidata, Wikipedia e MusicBrainz si interrogano con lo User-Agent `Cineteca/<versione> (github.com/Alessiofont/Cineteca)`, rispettando i loro limiti (MusicBrainz: 1 richiesta al secondo) e con una cache locale.
+
+## 5. Fuori dalla v1
+- Modifiche ai file sui dischi (rinomina, spostamento, eliminazione dei doppioni).
+- Riproduzione su TV in rete (DLNA) e accesso a distanza.
+- Segnalazione dei doppioni.
+- Sottotitoli scaricati online (mpv usa quelli già presenti accanto al file).
+- Connettore MCP: l'app gira su un PC che non è il server di casa.
+- Tema chiaro.
+
+## 6. Milestone
+
+| | Contenuto | Versione |
+|---|---|---|
+| **M0 Fondamenta** | repo, CI con installer, release `latest`, avvio con Windows, area di notifica, aggiornamento automatico, finestra con le schede vuote e Impostazioni | 0.1.0 |
+| **M1 Dischi e scansione** | rilevamento dei dischi, scansione incrementale, catalogo grezzo, scheda Dischi | 0.2.0 |
+| **M2 Film e serie** | riconoscimento Wikidata + TMDB facoltativo, copertine generate, griglia, scheda film, scaffale Serie TV, «Non è questo film» | 0.3.0 |
+| **M3 Musica** | tag, copertine, Artisti/Album/Generi, barra del lettore | 0.4.0 |
+| **M4 Lettore** | mpv integrato, Continua a guardare, disco scollegato → «collega e parte» | 0.5.0 |
+| **M5 Preferiti e filtri** | preferiti, già visto, filtri, ricerca globale | 0.6.0 |
+| **M6 Rifinitura** | prove sul PC del nonno, casi limite, 1.0 | 1.0.0 |
+
+**Prove:** pytest con Wikidata/TMDB finti e dischi finti (cartelle di prova con nomi di file reali e strani); e2e con Playwright sull'interfaccia; build, installazione silenziosa e avvio provati nella CI su `windows-latest`.
+
+## 7. Stima della prima scansione (circa 5 TB)
+- Elenco dei file: pochi minuti per disco.
+- Lettura di durata e tag da USB: è la parte lenta, da circa 10 a 30 minuti in tutto a seconda di quanti brani ci sono.
+- Schede e locandine online: qualche minuto per qualche migliaio di film.
+- **In totale da 20 a 45 minuti**, una volta sola. I titoli compaiono man mano, quindi l'app si può usare subito. Le scansioni successive sono incrementali e durano pochi secondi.

@@ -1,0 +1,146 @@
+name: Build
+
+# A ogni push su main: prove, build dell'installer e aggiornamento della release `latest`.
+# Sulle pull request e a mano: solo prove e build (l'installer resta fra gli Artifacts).
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Dipendenze Python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Interfaccia (Vue)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Prove
+        run: python -m pytest -q
+
+      - name: Prepara la build (numero, icona, note)
+        id: prep
+        run: |
+          $v = python packaging/prepare_build.py
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Versione: $v"
+
+      - name: PyInstaller
+        run: pyinstaller packaging/cineteca.spec --noconfirm
+
+      - name: Prova del programma compilato
+        run: |
+          $env:CINETECA_DATA = "$env:RUNNER_TEMP\cineteca-prova"
+          $v = Start-Process -FilePath "dist\Cineteca\Cineteca.exe" -ArgumentList "--verifica" -PassThru -Wait
+          if ($v.ExitCode -ne 0) {
+            Get-Content "$env:CINETECA_DATA\logs\cineteca.log" -ErrorAction SilentlyContinue
+            throw "Verifica della build non riuscita ($($v.ExitCode))"
+          }
+          $env:CINETECA_TOKEN = "prova-ci"
+          $p = Start-Process -FilePath "dist\Cineteca\Cineteca.exe" -ArgumentList "--solo-server","--porta","8600" -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 1
+            try {
+              $r = Invoke-RestMethod -Uri "http://127.0.0.1:8600/api/info" -Headers @{ "X-Cineteca" = "prova-ci" }
+              if ($r.versione_completa -eq "${{ steps.prep.outputs.version }}") { $ok = $true; break }
+              Write-Host "Versione inattesa: $($r.versione_completa)"
+            } catch { }
+          }
+          $html = Invoke-WebRequest -Uri "http://127.0.0.1:8600/" -UseBasicParsing
+          Stop-Process -Id $p.Id -Force
+          if (-not $ok) {
+            Get-Content "$env:CINETECA_DATA\logs\cineteca.log" -ErrorAction SilentlyContinue
+            throw "Il programma compilato non risponde"
+          }
+          if ($html.Content -notmatch "<div id=`"app`">") { throw "Interfaccia mancante nel pacchetto" }
+          Write-Host "Programma compilato: OK"
+
+      - name: Inno Setup
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "/DAppVersion=${{ steps.prep.outputs.version }}" packaging\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup non riuscito" }
+
+      - name: Prova dell'installazione silenziosa
+        run: |
+          $setup = Start-Process -FilePath "packaging\Output\Cineteca-Setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=$env:RUNNER_TEMP\setup.log" -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log"; throw "Installazione non riuscita ($($setup.ExitCode))" }
+          $exe = "$env:LOCALAPPDATA\Programs\Cineteca\Cineteca.exe"
+          if (-not (Test-Path $exe)) { throw "Cineteca.exe non installato" }
+          $run = Get-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name Cineteca -ErrorAction SilentlyContinue
+          if (-not $run) { throw "Avvio con Windows non registrato" }
+          Write-Host "Avvio con Windows: $($run.Cineteca)"
+          Start-Sleep -Seconds 5
+          Stop-Process -Name Cineteca -Force -ErrorAction SilentlyContinue
+          Write-Host "Installazione: OK"
+
+      - name: latest.json
+        run: python packaging/make_manifest.py packaging/Output/Cineteca-Setup.exe packaging/Output/latest.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cineteca-${{ steps.prep.outputs.version }}
+          path: |
+            packaging/Output/Cineteca-Setup.exe
+            packaging/Output/latest.json
+          retention-days: 14
+
+      - name: Release latest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f latest
+          git push -f origin latest
+          gh release view latest *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create latest --title "Cineteca" --notes-file packaging/notes.md --latest
+          }
+          # Prima l'installer, poi latest.json: chi controlla non trova mai un manifest che punta a un file vecchio
+          gh release upload latest packaging/Output/Cineteca-Setup.exe --clobber
+          gh release upload latest packaging/Output/latest.json --clobber
+          gh release edit latest --title "Cineteca ${{ steps.prep.outputs.version }}" --notes-file packaging/notes.md --latest
+          Write-Host "Release latest aggiornata a ${{ steps.prep.outputs.version }}"
