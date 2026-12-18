@@ -12,8 +12,11 @@ def test_copie_giornaliere(tmp_path):
     first = make_backup(db, folder, date(2026, 12, 1))
     assert first and first.exists()
     assert make_backup(db, folder, date(2026, 12, 1)) is None        # una sola al giorno
-    with sqlite3.connect(first) as conn:
+    conn = sqlite3.connect(first)   # «with» non chiude il file, e su Windows resterebbe bloccato
+    try:
         assert conn.execute("SELECT valore FROM impostazioni WHERE chiave = 'prova'").fetchone()[0] == "1"
+    finally:
+        conn.close()
     for i in range(1, 10):
         make_backup(db, folder, date(2026, 12, 1) + timedelta(days=i))
     names = [p.name for p in list_backups(folder)]
