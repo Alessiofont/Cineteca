@@ -1,6 +1,6 @@
 # Cineteca — Stato
 
-Aggiornato al 18/12/2026 (M1).
+Aggiornato al 18/12/2026 (0.2.1).
 
 | Milestone | Versione | Stato |
 |---|---|---|
@@ -31,6 +31,9 @@ Aggiornato al 18/12/2026 (M1).
   lettura interrotta che riprende, ripasso orario, nessuna doppia lettura, cartelle valide e rifiutate, API).
 - Interfaccia provata con Playwright su dischi finti (Dischi, rinomina, Vedi i file, cartella rifiutata); a 1000 px nessuno scorrimento orizzontale.
 - Build PyInstaller provata su Linux con guessit incluso; su windows-latest `--verifica` passa con guessit e MediaInfo.dll.
+- **0.2.1:** il controllo aggiornamenti falliva su un PC vero («Non riesco a controllare gli aggiornamenti»). Ora TLS con `truststore`
+  (verifica di Windows, che scarica i certificati principali mancanti) e `certifi` di riserva; la CI esegue `--verifica-aggiornamenti`
+  con il programma compilato. Chi ha 0.1.0/0.2.0 bloccata installa una volta a mano la 0.2.1.
 - Lezione CI: su NTFS i file creati con `truncate` non sono sparsi; le prove usano file da pochi KB con soglie abbassate.
 - **Da provare sul PC vero:** dischi USB e chiavette reali, cambio di lettera, notifiche di Windows, finestra di scelta della cartella, durata dei video con MediaInfo.dll.
 
