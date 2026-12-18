@@ -10,7 +10,7 @@ Aggiornato al 18/12/2026 (1.0.0).
 | **M3 Musica** | 0.4.0 | ✅ build `0.4.0+12` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M4 Lettore** | 0.5.0 | ✅ build `0.5.0+14` verde e pubblicata nella release `latest` (18/12/2026); mpv v0.42 |
 | ~~M5 Preferiti e filtri~~ | — | non prevista (decisione del 18/12/2026) |
-| **1.0 Rifinitura** | 1.0.0 | ✅ codice pronto |
+| **1.0 Rifinitura** | 1.0.0 | ✅ pubblicata (`1.0.0+17`) |
 
 ## 1.0 — cosa c'è
 
