@@ -50,6 +50,7 @@ def link_audio(db: Database) -> int:
         groups.setdefault((r["disco_id"], _folder(r["percorso"]), normalize(r["album"])), []).append(r["id"])
 
     linked = 0
+    touched: set[int] = set()
     with db.write() as conn:
         for (disco_id, folder, album_norm), ids in groups.items():
             like = f"{folder}/%" if folder else "%"
@@ -78,14 +79,26 @@ def link_audio(db: Database) -> int:
                 # brani sciolti di artisti diversi nella stessa cartella: un «album» per artista
                 for r in rows:
                     if r["id"] in ids:
-                        linked += _attach(conn, [r["id"]], r["artista"] or "Artista sconosciuto", NO_ALBUM, False, [r])
+                        touched.add(_attach(conn, [r["id"]], r["artista"] or "Artista sconosciuto", NO_ALBUM, False, [r]))
+                        linked += 1
                 continue
-            linked += _attach(conn, ids, artist, title, compilation, rows)
+            touched.add(_attach(conn, ids, artist, title, compilation, rows))
+            linked += len(ids)
+        # anno e genere da tutti i brani dell'album (le copie possono avere tag diversi)
+        for album_id in touched:
+            tracks = conn.execute("SELECT anno, genere FROM file WHERE album_id = ?", (album_id,)).fetchall()
+            years = [t["anno"] for t in tracks if t["anno"]]
+            genres = Counter(t["genere"] for t in tracks if t["genere"])
+            conn.execute(
+                "UPDATE album SET anno = ?, genere = ? WHERE id = ?",
+                (min(years) if years else None, genres.most_common(1)[0][0] if genres else None, album_id),
+            )
         conn.execute("DELETE FROM album WHERE NOT EXISTS (SELECT 1 FROM file WHERE file.album_id = album.id)")
     return linked
 
 
 def _attach(conn, ids: list[int], artist: str, title: str, compilation: bool, rows) -> int:
+    """Collega i brani all'album (creandolo se serve) e restituisce l'id dell'album."""
     key = album_key(artist, title)
     found = conn.execute("SELECT id FROM album WHERE chiave = ?", (key,)).fetchone()
     years = [r["anno"] for r in rows if r["anno"]]
@@ -99,7 +112,7 @@ def _attach(conn, ids: list[int], artist: str, title: str, compilation: bool, ro
              genres.most_common(1)[0][0] if genres else None),
         ).lastrowid
     conn.executemany("UPDATE file SET album_id = ? WHERE id = ?", [(album_id, i) for i in ids])
-    return len(ids)
+    return album_id
 
 
 # --- consultazione --------------------------------------------------------------------------

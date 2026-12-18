@@ -174,3 +174,20 @@ def test_generi_puliti():
 def test_una_sola_cartella_e_l_artista():
     t = audiotags.from_path("Musica/Lucio Battisti/01 - Emozioni.mp3")
     assert (t.artista_album, t.album, t.titolo) == ("Lucio Battisti", None, "Emozioni")
+
+
+def test_anno_e_genere_anche_se_la_copia_povera_arriva_prima(env):
+    db, worker, mb, tmp = env
+    with db.write() as conn:
+        conn.execute("UPDATE file SET album_id = NULL")
+        conn.execute("DELETE FROM album")
+    # collego prima solo la copia della chiavetta (senza anno né genere), poi il resto
+    chiavetta = db.query("SELECT id FROM dischi WHERE etichetta = 'chiavetta'")[0][0]
+    with db.write() as conn:
+        conn.execute("UPDATE file SET dettagli_letti = -1 WHERE disco_id != ?", (chiavetta,))
+    music.link_audio(db)
+    with db.write() as conn:
+        conn.execute("UPDATE file SET dettagli_letti = 1 WHERE dettagli_letti = -1")
+    music.link_audio(db)
+    canto = [a for a in music.albums(db) if a["titolo"] == "Il mio canto libero"][0]
+    assert (canto["anno"], canto["genere"]) == (1972, "Pop")
