@@ -6,7 +6,7 @@ Aggiornato al 18/12/2026 (M2, 0.3.0).
 |---|---|---|
 | **M0 Fondamenta** | 0.1.0 | ✅ build `0.1.0+2` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M1 Dischi e scansione** | 0.2.0 | ✅ build `0.2.0+4` verde e pubblicata nella release `latest` (18/12/2026) |
-| **M2 Film e serie** | 0.3.0 | ✅ codice pronto; prove online su GitHub verdi |
+| **M2 Film e serie** | 0.3.0 | ✅ build `0.3.0+8` verde e pubblicata nella release `latest` (18/12/2026) |
 | M3 Musica | 0.4.0 | da fare |
 | M4 Lettore | 0.5.0 | da fare |
 | M5 Preferiti e filtri | 0.6.0 | da fare |
