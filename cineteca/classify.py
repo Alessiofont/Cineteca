@@ -41,6 +41,11 @@ _YEAR_RE = re.compile(r"^\(?((?:19[0-9]{2})|(?:20[0-4][0-9]))\)?$")
 _PART_RE = re.compile(r"^(cd|disc|disco|parte|part|pt)[ ._-]?(\d{1,2})$", re.IGNORECASE)
 _SEASON_DIR_RE = re.compile(r"^(stagione|season|serie|s)[ ._-]?(\d{1,2})$", re.IGNORECASE)
 _EPISODE_RE = re.compile(r"(?:^|[\W_])s(\d{1,2})[ ._-]?e(\d{1,3})(?:[\W_]|$)|(?:^|[\W_])(\d{1,2})x(\d{1,3})(?:[\W_]|$)", re.IGNORECASE)
+# Indizi di episodio che solo guessit sa interpretare (le forme comuni le riconoscono le regole qui sopra)
+_EPISODE_HINT_RE = re.compile(
+    r"(?:^|[\W_])(?:ep|ep\.|episodio|episode|puntata|parte\s+\d+\s+di|stagione|season|serie|s\d{1,2}|e\d{1,3}|\d{3})(?:[\W_]|$)",
+    re.IGNORECASE,
+)
 _VTS_RE = re.compile(r"^VTS_(\d{2})_(\d)\.VOB$", re.IGNORECASE)
 
 # Parole che chiudono il titolo nei nomi dei file
@@ -90,6 +95,10 @@ def clean_title(stem: str) -> tuple[str, int | None, int | None]:
     part = None
     for i, tok in enumerate(tokens):
         bare = tok.strip("()-,").lower()
+        # «parte 2», «CD 2», «disco 1» scritti in due parole
+        if i > 0 and bare in {"parte", "part", "cd", "disc", "disco", "pt"} and i + 1 < len(tokens) and tokens[i + 1].strip("()-,").isdigit() and len(tokens[i + 1].strip("()-,")) <= 2:
+            part = int(tokens[i + 1].strip("()-,"))
+            break
         if i > 0 and _YEAR_RE.match(tok.strip("-,")):
             year = int(_YEAR_RE.match(tok.strip("-,")).group(1))
             break
@@ -177,7 +186,9 @@ def classify(rel_path: str, size: int) -> Guess:
     # Episodio? Stagione dal nome o dalla cartella
     folder_season, folder_show = _season_from_dirs(parents)
     m = _EPISODE_RE.search(stem)
-    g = _guessit("/".join(path.parts[-3:]))
+    # guessit è lento (circa 8 ms a file): lo si usa solo se serve davvero
+    needs_guessit = not m and folder_season is None and bool(_EPISODE_HINT_RE.search(stem))
+    g = _guessit("/".join(path.parts[-3:])) if needs_guessit else {}
     season = episode = None
     if m:
         season = int(m.group(1) or m.group(3))

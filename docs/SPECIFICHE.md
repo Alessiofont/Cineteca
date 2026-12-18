@@ -34,7 +34,8 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
 | Repo | **Pubblico** su GitHub (`Alessiofont/Cineteca`) |
 | Casi dubbi | **Miglior ipotesi:** si prende il risultato migliore e lo si può correggere dopo |
 | Gestione | **Tutto visibile,** nessun PIN |
-| Extra in v1 | **Continua a guardare**, **Preferiti e «già visto»**, **Filtri per genere, anno e attore** |
+| Extra in v1 | **Continua a guardare**. Preferiti, «già visto» a mano e filtri (M5) **non previsti** (decisione del 18/12/2026) |
+| Rifinitura 1.0 | prova con catalogo enorme, copia di sicurezza giornaliera, benvenuto alla prima apertura, pagina Aiuto (decisione del 18/12/2026) |
 | Aspetto | tema scuro «sala cinema» con accento ambra, font **Atkinson Hyperlegible**, testo base 20 px, tasti alti almeno 48 px (dal mockup approvato) |
 
 ## 3. Funzioni
@@ -137,11 +138,16 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
   il più recente per primo) e nella scheda del film («Riprendi da …» / «Ricomincia dall'inizio»).
 - Su disco scollegato: «Collega il disco "…"»; quando il disco arriva, il film parte da solo.
 
-### 3.7 Preferiti, già visto, filtri
-- Tasti **«Preferito»** e **«Già visto»** su ogni scheda, con un segno sulla locandina.
-- Un film diventa «già visto» da solo quando arriva al 90%.
-- **Filtri dei film:** genere, decennio/anno, attore, regista, solo preferiti, da vedere/già visti, solo dischi collegati.
-- **Cerca:** un'unica casella per titoli, attori, registi, artisti, album e brani.
+### 3.7 Preferiti, già visto, filtri — non previsti
+Decisione del 18/12/2026: M5 non si fa. Restano la ricerca per titolo/attore/regista nei Film, quella per album/artista/brano nella Musica,
+l'ordine dei film (alfabetico, aggiunti di recente, per anno) e il segno «Visto» automatico sugli episodi visti fino in fondo.
+
+### 3.7 bis Benvenuto, Aiuto, copie di sicurezza (1.0)
+- **Benvenuto** alla prima apertura (impostazione `benvenuto_visto`): tre passi e «Ho capito, cominciamo» / «Leggi l'Aiuto»;
+  si rivede dalla pagina Aiuto.
+- **Aiuto**: scheda in alto con spiegazioni in parole semplici e la tabella dei tasti del lettore.
+- **Copia di sicurezza**: una al giorno (2 minuti dopo l'avvio, poi controllo ogni ora), API di backup di SQLite,
+  `%LOCALAPPDATA%\Cineteca\copie\cineteca-AAAA-MM-GG.db`, ultime 7. Data dell'ultima copia nella pagina Aiuto.
 
 ### 3.8 Schermate
 - **Film:** riga «Continua a guardare» (M4), poi la griglia di locandine con ricerca e ordine in alto
@@ -149,7 +155,7 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
 - **Serie TV:** griglia delle serie → stagioni → episodi, con il segno «già visto» per ogni episodio.
 - **Scheda film:** locandina, titolo, anno, durata, trama, generi, regista, attori (cliccabili → filtro), disco in cui si trova, tasti «Guarda», «Preferito», «Già visto», «Non è questo film», «Apri cartella».
 - **Musica:** griglia di copertine (Artisti / Album / Generi).
-- **Cerca**, **Dischi**, **Impostazioni** (avvio con Windows, apertura della finestra all'avvio, dimensione del testo, cartelle extra, chiave TMDB, controllo aggiornamenti, rifai la scansione).
+- **Dischi**, **Impostazioni** (avvio con Windows, apertura della finestra all'avvio, dimensione del testo, chiave TMDB, aggiornamenti), **Aiuto**.
 - Testo grande (base 20 px, regolabile), contrasto alto. Si usa bene con il mouse.
 
 ## 4. Scelte tecniche
@@ -194,8 +200,8 @@ Indirizzi fissi: `https://github.com/Alessiofont/Cineteca/releases/download/late
 | **M2 Film e serie** | riconoscimento Wikidata + TMDB facoltativo, copertine generate, griglia, scheda film, scaffale Serie TV, «Non è questo film» | 0.3.0 |
 | **M3 Musica** | tag, copertine, Artisti/Album/Generi, barra del lettore | 0.4.0 |
 | **M4 Lettore** | mpv integrato, Continua a guardare, disco scollegato → «collega e parte» | 0.5.0 |
-| **M5 Preferiti e filtri** | preferiti, già visto, filtri, ricerca globale | 0.6.0 |
-| **M6 Rifinitura** | prove sul PC del nonno, casi limite, 1.0 | 1.0.0 |
+| ~~M5 Preferiti e filtri~~ | non prevista (decisione del 18/12/2026) | — |
+| **1.0 Rifinitura** | prova con catalogo enorme e ottimizzazioni, copia di sicurezza, benvenuto, Aiuto | 1.0.0 |
 
 **Prove:** pytest con Wikidata/TMDB finti e dischi finti (cartelle di prova con nomi di file reali e strani); e2e con Playwright sull'interfaccia; build, installazione silenziosa e avvio provati nella CI su `windows-latest`.
 

@@ -78,11 +78,18 @@ POSTER_NAME = re.compile(r"^[A-Za-z0-9_-]{1,80}\.jpg$")
 
 
 class SettingsUpdate(BaseModel):
+    benvenuto_visto: bool | None = None
     chiave_tmdb: str | None = Field(default=None, max_length=400)
     avvio_con_windows: bool | None = None
     apri_finestra_all_avvio: bool | None = None
     dimensione_testo: int | None = Field(default=None)
     aggiornamenti_automatici: bool | None = None
+
+
+def _last_backup() -> str | None:
+    from .backup import BackupWorker
+
+    return BackupWorker.last()
 
 
 def _bool(value: str | None) -> bool:
@@ -137,6 +144,7 @@ def create_app(
             "build": BUILD,
             "versione_completa": FULL_VERSION,
             "cartella_dati": str(paths.data_dir()),
+            "ultima_copia": _last_backup(),
             "piattaforma": sys.platform,
         }
 
@@ -151,6 +159,7 @@ def create_app(
             "dimensioni_testo": list(TEXT_SIZES),
             "aggiornamenti_automatici": _bool(db.get_setting("aggiornamenti_automatici", "1")),
             "tmdb_configurata": bool(db.get_setting("chiave_tmdb")),
+            "benvenuto_visto": _bool(db.get_setting("benvenuto_visto", "0")),
         }
 
     @app.get("/api/impostazioni")
@@ -167,6 +176,8 @@ def create_app(
             db.set_setting("apri_finestra_all_avvio", "1" if update.apri_finestra_all_avvio else "0")
         if update.aggiornamenti_automatici is not None:
             db.set_setting("aggiornamenti_automatici", "1" if update.aggiornamenti_automatici else "0")
+        if update.benvenuto_visto is not None:
+            db.set_setting("benvenuto_visto", "1" if update.benvenuto_visto else "0")
         if update.chiave_tmdb is not None:
             key = update.chiave_tmdb.strip()
             if not key:

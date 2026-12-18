@@ -1,6 +1,6 @@
 # Cineteca — Stato
 
-Aggiornato al 18/12/2026 (M4, 0.5.0).
+Aggiornato al 18/12/2026 (1.0.0).
 
 | Milestone | Versione | Stato |
 |---|---|---|
@@ -9,8 +9,19 @@ Aggiornato al 18/12/2026 (M4, 0.5.0).
 | **M2 Film e serie** | 0.3.0 | ✅ build `0.3.0+8` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M3 Musica** | 0.4.0 | ✅ build `0.4.0+12` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M4 Lettore** | 0.5.0 | ✅ build `0.5.0+14` verde e pubblicata nella release `latest` (18/12/2026); mpv v0.42 |
-| M5 Preferiti e filtri | 0.6.0 | da fare |
-| M6 Rifinitura | 1.0.0 | da fare |
+| ~~M5 Preferiti e filtri~~ | — | non prevista (decisione del 18/12/2026) |
+| **1.0 Rifinitura** | 1.0.0 | ✅ codice pronto |
+
+## 1.0 — cosa c'è
+
+- **Prova di carico:** `tests/carico.py` (da lanciare a mano): 8 dischi finti, 4.000 film, 250 serie × 30 episodi, 3.000 album × 13 brani.
+  Risultati dopo le ottimizzazioni (sandbox Linux, file sparsi, senza MediaInfo): prima lettura 5,8 s, lettura incrementale 0,7 s,
+  collegamento schede 0,2 s, collegamento album 1,3 s; API: film 50 ms, album 80 ms, artista 270 ms, tutte le altre < 50 ms.
+- **Ottimizzazioni:** guessit chiamato solo se il nome ha indizi di episodio non già risolti (da 8 ms a 0,03 ms a file);
+  `link_audio` legge i brani di un disco una volta sola; elenco artisti a blocchi di 60.
+- **Copie di sicurezza:** `cineteca/backup.py` (API di backup di SQLite, una al giorno, ultime 7); data dell'ultima copia in `/api/info`.
+- **Benvenuto e Aiuto:** `WelcomeScreen.vue` (impostazione `benvenuto_visto`), `AiutoView.vue` (scheda «Aiuto»).
+- Sviluppo: porta fissa riusabile subito dopo un riavvio (`SO_REUSEADDR`, solo fuori da Windows).
 
 ## M4 — cosa c'è
 

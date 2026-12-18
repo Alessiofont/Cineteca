@@ -15,6 +15,11 @@ Cosa fa l'installer:
 
 Gli aggiornamenti successivi arrivano da soli: niente da fare.
 
+**Copie di sicurezza:** ogni giorno Cineteca copia il suo database in `%LOCALAPPDATA%\Cineteca\copie` (ultime 7).
+Per tornare a una copia: chiudere Cineteca (clic destro sull'icona vicino all'orologio → «Esci»), rinominare
+`%LOCALAPPDATA%\Cineteca\cineteca.db` (e cancellare `cineteca.db-wal` e `cineteca.db-shm` se ci sono),
+copiare al suo posto `copie\cineteca-AAAA-MM-GG.db` con il nome `cineteca.db` e riaprire Cineteca.
+
 **Dati dell'app:** `%LOCALAPPDATA%\Cineteca` (database, log in `logs\cineteca.log`, cache, installer scaricati).
 **Disinstallare:** Impostazioni di Windows → App → Cineteca → Disinstalla. I dati restano: per toglierli, cancellare `%LOCALAPPDATA%\Cineteca`.
 

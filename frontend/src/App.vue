@@ -1,9 +1,10 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
-import { store, loadAll, refreshUpdate } from './store.js'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { store, loadAll, refreshUpdate, saveSettings } from './store.js'
 import AppIcon from './components/AppIcon.vue'
 import PlayerBar from './components/PlayerBar.vue'
+import WelcomeScreen from './components/WelcomeScreen.vue'
 import GuardaDialog from './components/GuardaDialog.vue'
 import { player, diskReady } from './player.js'
 
@@ -12,10 +13,20 @@ const tabs = [
   { to: '/serie', label: 'Serie TV' },
   { to: '/musica', label: 'Musica' },
   { to: '/dischi', label: 'Dischi' },
-  { to: '/impostazioni', label: 'Impostazioni' }
+  { to: '/impostazioni', label: 'Impostazioni' },
+  { to: '/aiuto', label: 'Aiuto' }
 ]
 
 const route = useRoute()
+const router = useRouter()
+const welcomeAgain = ref(false)
+const showWelcome = computed(() => welcomeAgain.value || (store.settings && !store.settings.benvenuto_visto))
+function welcomeClosed (toHelp) {
+  welcomeAgain.value = false
+  if (store.settings) store.settings.benvenuto_visto = true
+  if (toHelp) router.push('/aiuto')
+  saveSettings({ benvenuto_visto: true }).catch(() => { /* si riproverà alla prossima apertura */ })
+}
 const isOn = (to) => route.path === to || route.path.startsWith(to + '/')
 
 const busy = computed(() => store.update && ['scaricamento', 'installazione'].includes(store.update.stato))
@@ -48,10 +59,11 @@ onBeforeUnmount(() => clearInterval(timer))
     </div>
 
     <main>
-      <RouterView />
+      <RouterView @benvenuto="welcomeAgain = true" />
     </main>
 
     <PlayerBar />
+    <WelcomeScreen v-if="showWelcome" @chiuso="welcomeClosed" />
     <GuardaDialog v-if="player.waitingDisk" :disco="player.waitingDisk.disco" :disco-id="player.waitingDisk.discoId"
                   @chiudi="player.waitingDisk = null" @pronto="diskReady()" />
   </div>

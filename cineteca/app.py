@@ -23,6 +23,7 @@ import time
 from . import FULL_VERSION, paths
 from .db import Database
 from .instance import SingleInstance, notify_running
+from .backup import BackupWorker
 from .covers import CoverWorker
 from .enricher import Enricher
 from .library import Library
@@ -59,6 +60,9 @@ def setup_logging() -> None:
 
 def _bind(port: int) -> socket.socket:
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if sys.platform != "win32":
+        # sviluppo: si riusa subito la porta fissa dopo un riavvio (su Windows la porta è casuale)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind(("127.0.0.1", port))
     sock.listen(64)
     return sock
@@ -292,7 +296,8 @@ def main(argv: list[str] | None = None) -> int:
         threading.Thread(target=updater.check_and_install, kwargs={"manual": True}, daemon=True).start()
 
     shell.tray = Tray(on_open=shell.show, on_updates=check_now, on_quit=shell.quit)
-    shell.on_quit_extra += [updater.stop, library.stop, enricher.stop, covers.stop, player.stop, server.stop]
+    backups = BackupWorker(db)
+    shell.on_quit_extra += [updater.stop, library.stop, enricher.stop, covers.stop, player.stop, backups.stop, server.stop]
 
     instance.listen(lambda: shell.show())
 
@@ -302,6 +307,7 @@ def main(argv: list[str] | None = None) -> int:
         library.start()
         enricher.start()
         covers.start()
+        backups.start()
 
     webview.start(
         started,

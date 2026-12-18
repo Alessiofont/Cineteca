@@ -52,17 +52,18 @@ def link_audio(db: Database) -> int:
     linked = 0
     touched: set[int] = set()
     with db.write() as conn:
+        # tutti i brani dei dischi coinvolti, letti una volta sola e divisi per cartella + album
+        by_group: dict[tuple, list] = {}
+        for disco_id in {k[0] for k in groups}:
+            for r in conn.execute(
+                "SELECT id, percorso, titolo, artista, album, artista_album, anno, genere, raccolta FROM file"
+                " WHERE disco_id = ? AND tipo = 'audio' AND categoria = 'brano'",
+                (disco_id,),
+            ):
+                by_group.setdefault((disco_id, _folder(r["percorso"]), normalize(r["album"])), []).append(r)
         for (disco_id, folder, album_norm), ids in groups.items():
-            like = f"{folder}/%" if folder else "%"
             # tutti i brani di quella cartella con quell'album (anche già collegati) decidono l'artista
-            rows = [
-                r for r in conn.execute(
-                    "SELECT id, percorso, titolo, artista, album, artista_album, anno, genere, raccolta FROM file"
-                    " WHERE disco_id = ? AND tipo = 'audio' AND categoria = 'brano' AND percorso LIKE ?",
-                    (disco_id, like),
-                )
-                if _folder(r["percorso"]) == folder and normalize(r["album"]) == album_norm
-            ]
+            rows = by_group.get((disco_id, folder, album_norm), [])
             title = next((r["album"] for r in rows if r["album"]), None) or NO_ALBUM
             album_artists = {r["artista_album"] for r in rows if r["artista_album"]}
             artists = {normalize(r["artista"]) for r in rows if r["artista"]}

@@ -15,6 +15,7 @@ import ArtistaView from './views/ArtistaView.vue'
 import DischiView from './views/DischiView.vue'
 import DiscoFileView from './views/DiscoFileView.vue'
 import ImpostazioniView from './views/ImpostazioniView.vue'
+import AiutoView from './views/AiutoView.vue'
 
 initToken()
 
@@ -33,6 +34,7 @@ const router = createRouter({
     { path: '/dischi', component: DischiView, meta: { title: 'Dischi' } },
     { path: '/dischi/:id(\\d+)', component: DiscoFileView, meta: { title: 'File del disco' } },
     { path: '/impostazioni', component: ImpostazioniView, meta: { title: 'Impostazioni' } },
+    { path: '/aiuto', component: AiutoView, meta: { title: 'Aiuto' } },
     { path: '/:pathMatch(.*)*', redirect: '/film' }
   ]
 })

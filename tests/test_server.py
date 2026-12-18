@@ -276,3 +276,8 @@ def test_api_musica_e_streaming(tmp_path, monkeypatch):
         r = c.get(f"/media/brani/{fid}", params={"t": TOKEN})
         assert r.status_code == 409 and r.json()["detail"]["disco"] == "Musica"
     db.close()
+
+
+def test_benvenuto(client):
+    assert client.get("/api/impostazioni").json()["benvenuto_visto"] is False
+    assert client.put("/api/impostazioni", json={"benvenuto_visto": True}).json()["benvenuto_visto"] is True

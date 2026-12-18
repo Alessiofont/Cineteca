@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.0 — Prima versione completa (18/12/2026)
+
+Cineteca è pronta: dischi letti da soli, schede di film e serie, musica con le copertine, lettore dei film con «Continua a guardare».
+M5 (preferiti, «già visto» a mano, filtri) non è prevista.
+
+### Novità
+- **Benvenuto alla prima apertura:** tre passi in parole semplici (collega un disco, premi Guarda, ascolta la musica).
+- **Pagina Aiuto** (nuova scheda in alto): come funziona, i tasti del lettore, le serie, la musica, come correggere un titolo,
+  cosa fare se qualcosa non va; tasto «Rivedi il benvenuto».
+- **Copia di sicurezza del database** ogni giorno in `%LOCALAPPDATA%\Cineteca\copie`, tenute le ultime 7
+  (correzioni, posizioni dei film, nomi dei dischi non si perdono).
+
+### Più veloce con collezioni grandi
+- Provata con un catalogo simulato da circa 5 TB (4.000 film, 7.500 episodi, 39.000 brani su 8 dischi):
+  tutte le schermate rispondono in meno di mezzo secondo.
+- Prima lettura dei nomi dei file circa 25 volte più veloce (guessit si usa solo quando serve davvero):
+  da 146 a 6 secondi per 50.000 file (senza contare il tempo del disco USB).
+- Collegamento dei brani agli album da 6 a 1,3 secondi; elenco degli artisti caricato a blocchi.
+- Riconosciuto anche «parte 2» / «CD 2» scritto in due parole.
+
+### Da fare dopo l'aggiornamento
+- Niente. Alla prima apertura dopo l'aggiornamento compare il benvenuto: «Ho capito, cominciamo».
+
 ## 0.5.0 — M4 Lettore dei film (18/12/2026)
 
 ### Novità

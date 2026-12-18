@@ -69,13 +69,15 @@ watch(q, () => {
 })
 
 const visibleAlbums = computed(() => (albums.value || []).slice(0, shown.value))
+const visibleArtisti = computed(() => (artisti.value || []).slice(0, shown.value))
+const total = computed(() => (showAlbums.value ? albums.value : vista.value === 'artisti' ? artisti.value : null)?.length || 0)
 const showAlbums = computed(() => vista.value === 'album' || (vista.value === 'generi' && genere.value))
 
 let observer = null
 onMounted(() => {
   load()
   observer = new IntersectionObserver((entries) => {
-    if (entries.some((e) => e.isIntersecting) && albums.value && shown.value < albums.value.length) shown.value += 60
+    if (entries.some((e) => e.isIntersecting) && shown.value < total.value) shown.value += 60
   }, { rootMargin: '800px' })
   watch(sentinel, (el) => { if (el) observer.observe(el) }, { immediate: true })
 })
@@ -124,12 +126,11 @@ onBeforeUnmount(() => { clearTimeout(timer); observer?.disconnect() })
           <div class="muted small">{{ [a.artista, a.anno].filter(Boolean).join(' · ') }}</div>
         </RouterLink>
       </section>
-      <div ref="sentinel" class="sentinel" aria-hidden="true"></div>
     </template>
 
     <!-- Artisti -->
     <section v-else-if="vista === 'artisti' && artisti" class="grid">
-      <RouterLink v-for="a in artisti" :key="a.chiave" :to="`/musica/artista/${encodeURIComponent(a.chiave)}`" class="item">
+      <RouterLink v-for="a in visibleArtisti" :key="a.chiave" :to="`/musica/artista/${encodeURIComponent(a.chiave)}`" class="item">
         <CoverArt :titolo="a.nome" :locandina="a.copertina" quadrata />
         <div class="name">{{ a.nome }}</div>
         <div class="muted small">{{ plural(a.n_album, 'album', 'album') }} · {{ plural(a.n_brani, 'brano', 'brani') }}</div>
@@ -144,6 +145,7 @@ onBeforeUnmount(() => { clearTimeout(timer); observer?.disconnect() })
         <span class="muted small">{{ plural(g.n_album, 'album', 'album') }} · {{ plural(g.n_brani, 'brano', 'brani') }}</span>
       </button>
     </section>
+    <div ref="sentinel" class="sentinel" aria-hidden="true"></div>
   </div>
 </template>
 
