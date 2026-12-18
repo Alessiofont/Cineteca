@@ -5,7 +5,7 @@ Aggiornato al 18/12/2026 (M1).
 | Milestone | Versione | Stato |
 |---|---|---|
 | **M0 Fondamenta** | 0.1.0 | ✅ build `0.1.0+2` verde e pubblicata nella release `latest` (18/12/2026) |
-| **M1 Dischi e scansione** | 0.2.0 | ✅ codice pronto, in uscita con la build del 18/12/2026 |
+| **M1 Dischi e scansione** | 0.2.0 | ✅ build `0.2.0+4` verde e pubblicata nella release `latest` (18/12/2026) |
 | M2 Film e serie | 0.3.0 | da fare |
 | M3 Musica | 0.4.0 | da fare |
 | M4 Lettore | 0.5.0 | da fare |
@@ -30,7 +30,8 @@ Aggiornato al 18/12/2026 (M1).
 - pytest: 54 prove, fra cui dischi finti con file sparsi (lettura completa, incrementale, disco staccato e ricollegato,
   lettura interrotta che riprende, ripasso orario, nessuna doppia lettura, cartelle valide e rifiutate, API).
 - Interfaccia provata con Playwright su dischi finti (Dischi, rinomina, Vedi i file, cartella rifiutata); a 1000 px nessuno scorrimento orizzontale.
-- Build PyInstaller provata su Linux con guessit incluso.
+- Build PyInstaller provata su Linux con guessit incluso; su windows-latest `--verifica` passa con guessit e MediaInfo.dll.
+- Lezione CI: su NTFS i file creati con `truncate` non sono sparsi; le prove usano file da pochi KB con soglie abbassate.
 - **Da provare sul PC vero:** dischi USB e chiavette reali, cambio di lettera, notifiche di Windows, finestra di scelta della cartella, durata dei video con MediaInfo.dll.
 
 ## M0 — cosa c'è
