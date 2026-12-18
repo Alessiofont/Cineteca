@@ -8,7 +8,7 @@ Aggiornato al 18/12/2026 (M4, 0.5.0).
 | **M1 Dischi e scansione** | 0.2.0 | ✅ build `0.2.0+4` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M2 Film e serie** | 0.3.0 | ✅ build `0.3.0+8` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M3 Musica** | 0.4.0 | ✅ build `0.4.0+12` verde e pubblicata nella release `latest` (18/12/2026) |
-| **M4 Lettore** | 0.5.0 | ✅ codice pronto |
+| **M4 Lettore** | 0.5.0 | ✅ build `0.5.0+14` verde e pubblicata nella release `latest` (18/12/2026); mpv v0.42 |
 | M5 Preferiti e filtri | 0.6.0 | da fare |
 | M6 Rifinitura | 1.0.0 | da fare |
 
