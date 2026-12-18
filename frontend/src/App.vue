@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { store, loadAll, refreshUpdate } from './store.js'
 import AppIcon from './components/AppIcon.vue'
 
@@ -10,6 +11,9 @@ const tabs = [
   { to: '/dischi', label: 'Dischi' },
   { to: '/impostazioni', label: 'Impostazioni' }
 ]
+
+const route = useRoute()
+const isOn = (to) => route.path === to || route.path.startsWith(to + '/')
 
 const busy = computed(() => store.update && ['scaricamento', 'installazione'].includes(store.update.stato))
 
@@ -26,7 +30,8 @@ onBeforeUnmount(() => clearInterval(timer))
     <header class="top">
       <div class="brand"><AppIcon name="film" :size="34" color="var(--accent)" />Cineteca</div>
       <nav class="tabs" aria-label="Sezioni">
-        <RouterLink v-for="t in tabs" :key="t.to" :to="t.to" class="tab" active-class="tab-on">{{ t.label }}</RouterLink>
+        <RouterLink v-for="t in tabs" :key="t.to" :to="t.to" class="tab" :class="{ 'tab-on': isOn(t.to) }"
+                    :aria-current="isOn(t.to) ? 'page' : undefined">{{ t.label }}</RouterLink>
       </nav>
     </header>
 

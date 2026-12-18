@@ -13,7 +13,7 @@ import logging
 import sys
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
@@ -22,11 +22,23 @@ from pydantic import BaseModel, Field
 
 from . import BUILD, FULL_VERSION, VERSION, autostart, paths
 from .db import Database
+from .library import FolderError, Library
 from .updater import Updater
 
 log = logging.getLogger(__name__)
 
 TEXT_SIZES = (18, 20, 22, 24, 28)
+
+
+class DiskUpdate(BaseModel):
+    nome: str | None = Field(default=None, max_length=60)
+
+
+class FolderAdd(BaseModel):
+    percorso: str = Field(min_length=1, max_length=1000)
+
+
+CATEGORIES = {"film", "episodio", "brano", "ignorato"}
 
 
 class SettingsUpdate(BaseModel):
@@ -40,7 +52,14 @@ def _bool(value: str | None) -> bool:
     return value == "1"
 
 
-def create_app(db: Database, updater: Updater, token: str, web_dir: Path | None = None) -> FastAPI:
+def create_app(
+    db: Database,
+    updater: Updater,
+    token: str,
+    web_dir: Path | None = None,
+    library: Library | None = None,
+    pick_folder: Callable[[], str | None] | None = None,
+) -> FastAPI:
     app = FastAPI(title="Cineteca", version=FULL_VERSION, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.allowed_hosts = {"127.0.0.1", "localhost", "testserver"}
 
@@ -139,6 +158,70 @@ def create_app(db: Database, updater: Updater, token: str, web_dir: Path | None 
     def update_history() -> list[dict[str, Any]]:
         rows = db.query("SELECT quando, da_versione, a_versione, esito, dettaglio FROM aggiornamenti ORDER BY id DESC LIMIT 20")
         return [dict(row) for row in rows]
+
+    # --- dischi e cartelle --------------------------------------------------------------
+
+    def lib() -> Library:
+        if library is None:
+            raise HTTPException(503, "La lettura dei dischi non è attiva")
+        return library
+
+    def disk_or_404(disco_id: int) -> None:
+        if not db.query("SELECT 1 FROM dischi WHERE id = ?", (disco_id,)):
+            raise HTTPException(404, "Disco non trovato")
+
+    @app.get("/api/dischi")
+    def disks() -> dict[str, Any]:
+        l = lib()
+        return {"dischi": l.disks(), "lettura": l.status()}
+
+    @app.patch("/api/dischi/{disco_id}")
+    def rename_disk(disco_id: int, update: DiskUpdate) -> dict[str, Any]:
+        disk_or_404(disco_id)
+        lib().rename(disco_id, update.nome)
+        return {"ok": True}
+
+    @app.get("/api/dischi/{disco_id}/file")
+    def disk_files(disco_id: int, categoria: str | None = None, q: str | None = None,
+                   offset: int = 0, limit: int = 100) -> dict[str, Any]:
+        disk_or_404(disco_id)
+        if categoria and categoria not in CATEGORIES:
+            raise HTTPException(422, "Categoria non prevista")
+        return lib().files(disco_id, categoria, (q or "").strip() or None, offset, limit)
+
+    @app.get("/api/riepilogo")
+    def summary() -> dict[str, Any]:
+        return lib().summary()
+
+    @app.post("/api/cartelle", status_code=201)
+    def add_folder(body: FolderAdd) -> dict[str, Any]:
+        try:
+            disco_id = lib().add_folder(body.percorso)
+        except FolderError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return {"id": disco_id}
+
+    @app.post("/api/cartelle/scegli")
+    def choose_folder() -> dict[str, Any]:
+        if pick_folder is None:
+            raise HTTPException(409, "Qui non si può aprire la finestra di scelta: scrivi il percorso")
+        path = pick_folder()
+        if not path:
+            return {"annullato": True}
+        try:
+            disco_id = lib().add_folder(path)
+        except FolderError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return {"id": disco_id, "percorso": path}
+
+    @app.delete("/api/cartelle/{disco_id}")
+    def remove_folder(disco_id: int) -> dict[str, Any]:
+        disk_or_404(disco_id)
+        try:
+            lib().remove_folder(disco_id)
+        except FolderError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return {"ok": True}
 
     # --- interfaccia ----------------------------------------------------------------
 

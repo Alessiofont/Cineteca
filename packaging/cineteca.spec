@@ -4,7 +4,7 @@
 
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules, copy_metadata
 
 ROOT = Path(SPECPATH).parent
 
@@ -14,14 +14,20 @@ datas = [
     (str(ROOT / "cineteca" / "migrations"), "cineteca/migrations"),
 ]
 datas += collect_data_files("webview")
+# guessit e babelfish leggono file di dati e metadati del pacchetto
+datas += collect_data_files("guessit") + collect_data_files("babelfish")
+datas += copy_metadata("guessit") + copy_metadata("babelfish") + copy_metadata("rebulk")
+binaries = collect_dynamic_libs("pymediainfo")  # MediaInfo.dll su Windows
 
 hiddenimports = []
 hiddenimports += collect_submodules("uvicorn")
+hiddenimports += collect_submodules("guessit") + collect_submodules("babelfish") + collect_submodules("rebulk")
 hiddenimports += ["pystray._win32", "cineteca._build_info"]
 
 a = Analysis(
     [str(ROOT / "packaging" / "entry.py")],
     pathex=[str(ROOT)],
+    binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     excludes=["tkinter", "pytest", "pkg_resources", "setuptools"],

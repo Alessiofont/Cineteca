@@ -46,19 +46,32 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
 - Una sola istanza: se la si riapre, torna in primo piano quella già aperta.
 
 ### 3.2 Rilevamento dei dischi
-- Controlla i dischi ogni pochi secondi. Ogni disco nuovo o ricollegato viene scansionato da solo.
+- **Unità lette da sole:** dischi esterni, dischi interni secondari (D:, E:…) e chiavette (decisione del 18/12/2026).
+  Esclusi il disco di sistema (C:), le unità di rete e i lettori CD/DVD.
 - Ogni disco è riconosciuto dal **numero di serie del volume** (più l'etichetta), non dalla lettera: E: oggi e F: domani restano lo stesso disco.
-- Il disco di sistema (C:) è escluso. Da Impostazioni si possono aggiungere a mano cartelle del PC (es. `C:\Users\Nonno\Video`).
-- Notifica di Windows a fine scansione: «Disco "WD Rosso 2TB": 23 film e 4 album nuovi».
-- Scheda **Dischi:** nome, collegato o no, spazio, numero di film e brani, ultima scansione. Si può dare un nome amichevole al disco (es. «Disco western»).
+- **Quando si legge:** il controllo delle unità gira ogni 3 secondi; un disco si legge appena collegato, a ogni avvio dell'app
+  e poi ogni ora finché resta collegato. Le letture dopo la prima sono incrementali e durano pochi secondi.
+- **Cartelle del computer** aggiunte a mano (es. `C:\Users\Nonno\Video`): stessa lettura dei dischi; si aggiungono con la finestra
+  di scelta di Windows e si tolgono con «Togli». Non si possono aggiungere cartelle che stanno già su un disco letto da solo,
+  né cartelle dentro (o che contengono) un'altra cartella aggiunta, né un disco intero.
+- Notifica di Windows a fine lettura: «Disco "WD Rosso 2TB": 23 film e 4 brani nuovi».
+- Scheda **Dischi:** nome, collegato o no (con la lettera), spazio, numero di film, serie, episodi e brani, ultima lettura,
+  avanzamento della lettura in corso. Si può dare un nome amichevole al disco (es. «Disco western»).
+- **Vedi i file:** elenco di quanto trovato su un disco, diviso in Film, Episodi, Brani e Ignorati (con il motivo), con ricerca.
+- Non previsti (decisione del 18/12/2026): tasti per rileggere a mano, fermare una lettura o dimenticare un disco.
 
 ### 3.3 Scansione
-- Visita tutte le cartelle e salta quelle di sistema (`$RECYCLE.BIN`, `System Volume Information`, `Windows`, `Program Files`…).
-- **Video:** mkv, mp4, avi, mov, wmv, mpg/mpeg, m4v, ts, vob/ISO DVD, flv, webm, divx.
-- **Audio:** mp3, flac, m4a/aac, wav, ogg, opus, wma, ape, aiff.
-- **Incrementale:** ogni file si ricorda con percorso + dimensione + data di modifica; alle scansioni successive si elaborano solo le novità.
-- I file che spariscono da un disco collegato vengono tolti dal catalogo; quelli di un disco scollegato restano.
-- Durata e qualità (risoluzione, audio) lette dal file.
+- Un disco alla volta, con **priorità intermedia**: il thread di lettura gira sotto la priorità normale (CPU) e fa brevi pause.
+- Visita tutte le cartelle e salta quelle di sistema (`$RECYCLE.BIN`, `System Volume Information`, `Windows`, `Program Files`,
+  `ProgramData`, `AppData`…) e quelle nascoste di sistema; non segue i collegamenti.
+- **Video:** mkv, mp4, avi, mov, wmv, mpg/mpeg, m4v, ts/m2ts, vob, iso, flv, webm, divx, 3gp, ogv, rm/rmvb, asf.
+- **Audio:** mp3, flac, m4a/aac, wav, ogg/oga, opus, wma, ape, aiff, alac, mka, wv, mpc.
+- **Fase «elenco»:** trova i file, li classifica dal nome e li salva a gruppi di 300 (se il disco viene staccato, quanto già letto resta).
+- **Fase «dettagli»:** legge durata, risoluzione e lingue dell'audio dei video nuovi con MediaInfo e applica la regola dei 40 minuti.
+- **Incrementale:** ogni file si ricorda con percorso + dimensione + data di modifica; alle letture successive si elaborano solo le novità.
+- I file che spariscono da un disco collegato vengono tolti dal catalogo solo dopo un elenco completo; quelli di un disco scollegato restano.
+- **Sola lettura:** sui dischi non si scrive niente.
+- Si tengono le ultime 50 letture per disco nella tabella `scansioni`.
 
 ### 3.4 Riconoscimento di film e serie
 1. Dal nome del file e della cartella si ricavano titolo, anno e indizi (risoluzione, «ITA»…). Esempio: `Il.Buono.Il.Brutto.Il.Cattivo.1966.ITA.DVDRip.avi` → «Il buono, il brutto, il cattivo», 1966.
@@ -70,7 +83,10 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
 4. **Miglior ipotesi:** si prende sempre il risultato migliore. Ogni scheda ha il tasto **«Non è questo film»**, che mostra 5 alternative e una ricerca libera.
 5. Senza internet il film entra con il nome ripulito e viene arricchito appena torna la rete.
 - Video riconosciuti come episodi (`S01E02`, `1x02`, cartelle «Stagione 1») → scaffale **Serie TV**: serie → stagioni → episodi, con locandina e trama della serie dalle stesse fonti dei film. «Continua a guardare» propone l'episodio successivo.
-- Video personali o brevi vengono **ignorati**: durata sotto i 40 minuti senza corrispondenza con un film, oppure nomi da fotocamera o telefono (`VID_2019…`, `MOV_0012`, `DSC…`). Gli episodi delle serie non vengono scartati per la durata.
+- Video personali o brevi vengono **ignorati**: durata sotto i 40 minuti, oppure nomi da fotocamera o telefono (`VID_2019…`, `MOV_0012`, `DSC…`, `20190512_101010`). Gli episodi delle serie e i DVD non vengono scartati per la durata.
+- Ignorati anche anteprime e trailer piccoli, video sotto i 5 MB, audio sotto i 50 KB.
+- **DVD:** in una cartella `VIDEO_TS` il film è il gruppo `VTS_xx` più grande (primo file `VTS_xx_1.VOB`, titolo dalla cartella sopra); gli altri gruppi sono «contenuto extra del DVD». Le immagini `.iso` sono film.
+- **Titoli:** guessit serve solo a capire tipo, stagione, episodio e parti (CD1/CD2); il titolo si pulisce con una regola propria che conserva le parole italiane («La dolce vita», non «La dolce»).
 
 ### 3.5 Riconoscimento musica
 - Dati letti dai tag (artista, album, titolo, traccia, anno, genere).
@@ -137,7 +153,7 @@ Indirizzi fissi: `https://github.com/Alessiofont/Cineteca/releases/download/late
 | | Contenuto | Versione |
 |---|---|---|
 | **M0 Fondamenta** | repo, CI con installer, release `latest`, avvio con Windows, area di notifica, aggiornamento automatico, finestra con le schede vuote e Impostazioni | 0.1.0 |
-| **M1 Dischi e scansione** | rilevamento dei dischi, scansione incrementale, catalogo grezzo, scheda Dischi | 0.2.0 |
+| **M1 Dischi e scansione** | rilevamento dei dischi, scansione incrementale, catalogo grezzo, scheda Dischi, cartelle del computer | 0.2.0 |
 | **M2 Film e serie** | riconoscimento Wikidata + TMDB facoltativo, copertine generate, griglia, scheda film, scaffale Serie TV, «Non è questo film» | 0.3.0 |
 | **M3 Musica** | tag, copertine, Artisti/Album/Generi, barra del lettore | 0.4.0 |
 | **M4 Lettore** | mpv integrato, Continua a guardare, disco scollegato → «collega e parte» | 0.5.0 |

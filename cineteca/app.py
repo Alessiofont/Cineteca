@@ -22,6 +22,7 @@ import time
 from . import FULL_VERSION, paths
 from .db import Database
 from .instance import SingleInstance, notify_running
+from .library import Library
 from .server import create_app
 from .tray import Tray
 from .updater import Updater
@@ -131,8 +132,10 @@ class Shell:
 def run_server_only(port: int) -> int:
     db = Database()
     updater = Updater()
+    library = Library(db, notify=lambda text: log.info("Notifica: %s", text))
+    library.start()
     token = os.environ.get("CINETECA_TOKEN") or secrets.token_urlsafe(24)
-    app = create_app(db, updater, token)
+    app = create_app(db, updater, token, library=library)
     server = ServerThread(app, port)
     server.start()
     print(f"Cineteca {FULL_VERSION} (solo server)")
@@ -161,6 +164,16 @@ def verify_build() -> int:
         from .icon import draw
 
         draw(64)
+        from .classify import classify
+
+        if classify("Film/La dolce vita (1960).mkv", 10**9).titolo != "La dolce vita":
+            raise RuntimeError("Classificazione dei file non funzionante")
+        if classify("Don Matteo 1x02.avi", 10**9).categoria != "episodio":
+            raise RuntimeError("guessit non funzionante")
+        from . import mediainfo
+
+        if sys.platform == "win32" and not mediainfo.available():
+            raise RuntimeError("MediaInfo.dll mancante")
     except Exception:
         log.exception("Verifica della build non riuscita")
         return 3
@@ -210,8 +223,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     updater.cleanup_old()
 
+    library = Library(db, notify=lambda text: shell.tray.notify(text) if shell.tray else None)
+
+    def pick_folder() -> str | None:
+        if shell.window is None:
+            return None
+        dialog = getattr(getattr(webview, "FileDialog", None), "FOLDER", None) or webview.FOLDER_DIALOG
+        result = shell.window.create_file_dialog(dialog)
+        if not result:
+            return None
+        return result[0] if isinstance(result, (list, tuple)) else str(result)
+
     token = secrets.token_urlsafe(32)
-    server = ServerThread(create_app(db, updater, token), args.porta or 0)
+    server = ServerThread(create_app(db, updater, token, library=library, pick_folder=pick_folder), args.porta or 0)
     server.start()
     url = f"http://127.0.0.1:{server.port}/?t={token}"
     log.info("Server locale sulla porta %s", server.port)
@@ -235,13 +259,14 @@ def main(argv: list[str] | None = None) -> int:
         threading.Thread(target=updater.check_and_install, kwargs={"manual": True}, daemon=True).start()
 
     shell.tray = Tray(on_open=shell.show, on_updates=check_now, on_quit=shell.quit)
-    shell.on_quit_extra += [updater.stop, server.stop]
+    shell.on_quit_extra += [updater.stop, library.stop, server.stop]
 
     instance.listen(lambda: shell.show())
 
     def started() -> None:
         shell.tray.start()
         updater.start()
+        library.start()
 
     webview.start(
         started,

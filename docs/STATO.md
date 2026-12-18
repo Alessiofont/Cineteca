@@ -1,16 +1,37 @@
 # Cineteca — Stato
 
-Aggiornato al 18/12/2026.
+Aggiornato al 18/12/2026 (M1).
 
 | Milestone | Versione | Stato |
 |---|---|---|
 | **M0 Fondamenta** | 0.1.0 | ✅ build `0.1.0+2` verde e pubblicata nella release `latest` (18/12/2026) |
-| M1 Dischi e scansione | 0.2.0 | da fare |
+| **M1 Dischi e scansione** | 0.2.0 | ✅ codice pronto, in uscita con la build del 18/12/2026 |
 | M2 Film e serie | 0.3.0 | da fare |
 | M3 Musica | 0.4.0 | da fare |
 | M4 Lettore | 0.5.0 | da fare |
 | M5 Preferiti e filtri | 0.6.0 | da fare |
 | M6 Rifinitura | 1.0.0 | da fare |
+
+## M1 — cosa c'è
+
+- **Dischi:** `cineteca/drives.py` elenca le unità (psutil + `GetVolumeInformationW` per seriale, etichetta e file system);
+  esclusi disco di sistema, rete, CD/DVD e volumi sotto 64 MB. Chiave del disco `VOL:<seriale>`.
+  Per sviluppo e prove: `CINETECA_DISCHI_FINTI=<cartella>` (ogni sottocartella è un disco).
+- **Lettura:** `cineteca/library.py` — monitor ogni 3 s, coda con un disco alla volta, ripasso ogni 60 minuti, thread a priorità
+  `BELOW_NORMAL` con pause brevi; fase elenco (gruppi da 300) e fase dettagli (MediaInfo); rimozione dei file spariti solo dopo un elenco completo.
+- **Classificazione:** `cineteca/classify.py` (guessit per tipo/stagione/episodio/parti, titolo pulito con regola propria, DVD, video personali, 40 minuti).
+- **Database:** migrazione `002_dischi.sql` (`dischi`, `file`, `scansioni`).
+- **API:** `GET /api/dischi`, `PATCH /api/dischi/{id}`, `GET /api/dischi/{id}/file`, `GET /api/riepilogo`,
+  `POST /api/cartelle`, `POST /api/cartelle/scegli` (finestra di scelta di pywebview), `DELETE /api/cartelle/{id}`.
+- **Interfaccia:** scheda Dischi (avanzamento, rinomina, cartelle), pagina «Vedi i file», conteggi nelle schermate vuote.
+- **Build:** `--verifica` controlla anche guessit e la presenza di MediaInfo.dll.
+
+### Prove M1
+- pytest: 54 prove, fra cui dischi finti con file sparsi (lettura completa, incrementale, disco staccato e ricollegato,
+  lettura interrotta che riprende, ripasso orario, nessuna doppia lettura, cartelle valide e rifiutate, API).
+- Interfaccia provata con Playwright su dischi finti (Dischi, rinomina, Vedi i file, cartella rifiutata); a 1000 px nessuno scorrimento orizzontale.
+- Build PyInstaller provata su Linux con guessit incluso.
+- **Da provare sul PC vero:** dischi USB e chiavette reali, cambio di lettera, notifiche di Windows, finestra di scelta della cartella, durata dei video con MediaInfo.dll.
 
 ## M0 — cosa c'è
 

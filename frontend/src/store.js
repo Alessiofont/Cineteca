@@ -3,6 +3,7 @@ import { api } from './api.js'
 
 export const store = reactive({
   info: null,
+  summary: null,
   settings: null,
   update: null,
   error: ''
@@ -40,4 +41,11 @@ export async function refreshUpdate () {
     store.update = await api.get('/aggiornamenti')
   } catch { /* il server si sta chiudendo per l'aggiornamento */ }
   return store.update
+}
+
+export async function loadSummary () {
+  try {
+    store.summary = await api.get('/riepilogo')
+  } catch { /* lettura dei dischi non attiva */ }
+  return store.summary
 }

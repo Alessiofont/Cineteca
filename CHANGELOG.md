@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.0 — M1 Dischi e scansione (18/12/2026)
+
+### Novità
+- Cineteca riconosce da sola i dischi collegati: dischi esterni, dischi interni secondari (D:, E:…) e chiavette.
+  Esclusi il disco di sistema, le unità di rete e i lettori CD/DVD.
+- Ogni disco si riconosce dal numero di serie del volume: se cambia lettera resta lo stesso disco.
+- **Quando legge:** appena il disco viene collegato (controllo ogni 3 secondi), a ogni avvio dell'app e ogni ora
+  mentre resta collegato. Dalla seconda volta legge solo le novità: pochi secondi.
+- Lettura a velocità intermedia: un disco alla volta, sotto la priorità normale e con brevi pause, così il PC resta usabile.
+- Se il disco viene staccato a metà, quello già letto resta e la lettura riprende al ricollegamento.
+- Classificazione dal nome del file: film, episodi (S01E02, 1x02, cartelle «Stagione 1»), brani; ignorati i video
+  personali (nomi da fotocamera o telefono), le anteprime, i file troppo piccoli e le parti o gli extra dei DVD.
+- Durata e risoluzione dei video lette con MediaInfo; i «film» sotto i 40 minuti vengono ignorati (gli episodi no).
+- Titoli puliti all'italiana: «La.dolce.vita.1960.ITA.avi» → «La dolce vita» (1960).
+- Scheda **Dischi**: stato (collegato / non collegato, con la lettera), quanti film, serie, episodi e brani, spazio usato,
+  ultima lettura, avanzamento della lettura in corso, nome del disco modificabile.
+- **Vedi i file**: elenco grezzo di quanto trovato su ogni disco, diviso in Film, Episodi, Brani e Ignorati (con il motivo), con ricerca.
+- **Cartelle del computer**: si aggiungono con «Aggiungi una cartella» (finestra di scelta di Windows) e si tolgono con «Togli».
+- Notifica di Windows a fine lettura: «WD Rosso 2TB: 23 film e 4 brani nuovi».
+- Le schermate Film, Serie TV e Musica dicono quanti titoli sono già stati trovati.
+
+### Da fare dopo l'aggiornamento
+- Niente: l'aggiornamento arriva da solo. Alla prima apertura Cineteca legge tutti i dischi collegati;
+  per 5 TB servono da 20 a 45 minuti, e intanto l'app si può usare.
+
 ## 0.1.0 — M0 Fondamenta (18/12/2026)
 
 ### Novità

@@ -9,6 +9,7 @@ import FilmView from './views/FilmView.vue'
 import SerieView from './views/SerieView.vue'
 import MusicaView from './views/MusicaView.vue'
 import DischiView from './views/DischiView.vue'
+import DiscoFileView from './views/DiscoFileView.vue'
 import ImpostazioniView from './views/ImpostazioniView.vue'
 
 initToken()
@@ -21,6 +22,7 @@ const router = createRouter({
     { path: '/serie', component: SerieView, meta: { title: 'Serie TV' } },
     { path: '/musica', component: MusicaView, meta: { title: 'Musica' } },
     { path: '/dischi', component: DischiView, meta: { title: 'Dischi' } },
+    { path: '/dischi/:id(\\d+)', component: DiscoFileView, meta: { title: 'File del disco' } },
     { path: '/impostazioni', component: ImpostazioniView, meta: { title: 'Impostazioni' } },
     { path: '/:pathMatch(.*)*', redirect: '/film' }
   ]
