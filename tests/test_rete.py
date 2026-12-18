@@ -75,3 +75,14 @@ def test_tempi_per_scheda(capsys):
     with capsys.disabled():
         print(f"\nTEMPI scheda completa: {total:.2f}s → {timings}")
     assert total < 30
+
+
+def test_musicbrainz_copertina():
+    from cineteca.covers import MusicBrainz
+
+    mb = MusicBrainz()
+    mbid = mb.find_release_group("Il mio canto libero", "Lucio Battisti")
+    assert mbid, "album di Battisti non trovato su MusicBrainz"
+    raw = mb.cover(mbid)
+    assert raw and len(raw) > 5000
+    assert mb.find_release_group("Album che non esiste affatto 12345", "Nessuno Nessuno") is None

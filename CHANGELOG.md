@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.0 — M3 Musica (18/12/2026)
+
+### Novità
+- **Tag dei brani** letti da soli (titolo, artista, album, traccia, disco, anno, genere, durata) per mp3, flac, m4a, ogg, wma, ape…
+  Senza tag si ricavano dalle cartelle: «Artista\\Album\\01 - Titolo.mp3», «Artista - Album\\…», «Artista - Titolo.mp3».
+- **Album**: una scheda per album anche se è su più dischi. Le raccolte (più artisti, «Sanremo 1965») stanno sotto
+  **«Artisti vari»**; i loro brani si trovano anche dalla pagina di ogni artista («Brani in altre raccolte»).
+- **Copertine**: prima l'immagine nella cartella (folder.jpg, cover.jpg…), poi quella dentro il brano, poi online
+  da MusicBrainz e Cover Art Archive, in sottofondo (1 richiesta al secondo, senza chiave). Senza copertina: copertina generata.
+- **Scheda Musica**: Album (prima vista, griglia di copertine), Artisti, Generi (con i generi dei tag tradotti in italiano:
+  Soundtrack → Colonna sonora, Classical → Classica…), ricerca per album, artista o brano.
+- **Pagina album**: «Ascolta l'album», «In ordine casuale», elenco dei brani con «Ascolta» (divisi per disco se l'album ne ha più di uno).
+- **Pagina artista**: album dell'artista e «Ascolta tutto in ordine casuale».
+- **Barra del lettore** in fondo alla finestra, sempre visibile mentre si cambia scheda: Precedente, Riproduci/Pausa, Successivo,
+  posizione nel brano, Volume (ricordato), Chiudi. Funzionano anche i tasti multimediali della tastiera.
+- Formati ascoltati dentro Cineteca: mp3, m4a/aac, flac, ogg/opus, wav. Gli altri (wma, ape, aiff…) si aprono con il lettore di Windows.
+- Brani su un disco non collegato: «Collega il disco "…"» e la musica parte appena il disco arriva.
+
+### Da fare dopo l'aggiornamento
+- Niente. Alla prossima lettura di ogni disco Cineteca legge i tag dei brani già trovati (per 10.000 brani da USB
+  servono alcuni minuti) e poi cerca le copertine che mancano.
+
 ## 0.3.0 — M2 Film e serie (18/12/2026)
 
 ### Novità

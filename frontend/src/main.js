@@ -10,6 +10,8 @@ import SerieView from './views/SerieView.vue'
 import SchedaFilmView from './views/SchedaFilmView.vue'
 import SchedaSerieView from './views/SchedaSerieView.vue'
 import MusicaView from './views/MusicaView.vue'
+import AlbumView from './views/AlbumView.vue'
+import ArtistaView from './views/ArtistaView.vue'
 import DischiView from './views/DischiView.vue'
 import DiscoFileView from './views/DiscoFileView.vue'
 import ImpostazioniView from './views/ImpostazioniView.vue'
@@ -26,6 +28,8 @@ const router = createRouter({
     { path: '/serie', component: SerieView, meta: { title: 'Serie TV' } },
     { path: '/serie/:id(\\d+)', component: SchedaSerieView, meta: { title: 'Serie TV' } },
     { path: '/musica', component: MusicaView, meta: { title: 'Musica' } },
+    { path: '/musica/album/:id(\\d+)', component: AlbumView, meta: { title: 'Musica' } },
+    { path: '/musica/artista/:chiave', component: ArtistaView, meta: { title: 'Musica' } },
     { path: '/dischi', component: DischiView, meta: { title: 'Dischi' } },
     { path: '/dischi/:id(\\d+)', component: DiscoFileView, meta: { title: 'File del disco' } },
     { path: '/impostazioni', component: ImpostazioniView, meta: { title: 'Impostazioni' } },

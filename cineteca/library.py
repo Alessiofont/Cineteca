@@ -24,6 +24,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Callable
 
+from . import audiotags
 from . import classify as cls
 from . import mediainfo
 from .db import Database
@@ -118,6 +119,7 @@ class Library:
         db: Database,
         provider=None,
         reader: Callable[[str], mediainfo.MediaDetails | None] | None = None,
+        tag_reader: Callable[[str], audiotags.AudioTags | None] | None = None,
         notify: Callable[[str], None] | None = None,
         poll_interval: float = 3.0,
         rescan_minutes: int = 60,
@@ -127,6 +129,7 @@ class Library:
         self.db = db
         self.provider = provider or default_provider()
         self.reader = reader or mediainfo.read
+        self.tag_reader = tag_reader or audiotags.read
         self.notify = notify or (lambda text: None)
         self.poll_interval = poll_interval
         self.rescan_minutes = rescan_minutes
@@ -469,46 +472,65 @@ class Library:
 
     def _details(self, disco_id: int, root: str, progress: Progress) -> None:
         rows = self.db.query(
-            "SELECT id, percorso, categoria, dvd, estensione FROM file"
-            " WHERE disco_id = ? AND dettagli_letti = 0 AND tipo = 'video' ORDER BY id",
+            "SELECT id, percorso, categoria, dvd, estensione, tipo FROM file"
+            " WHERE disco_id = ? AND dettagli_letti = 0 ORDER BY tipo DESC, id",
             (disco_id,),
         )
         progress.fase = "dettagli"
         progress.dettagli_totali = len(rows)
         progress.dettagli_fatti = 0
-        pending: list[tuple] = []
+        video: list[tuple] = []
+        audio: list[tuple] = []
 
         def flush() -> None:
-            if pending:
-                with self.db.write() as conn:
-                    conn.executemany(
-                        "UPDATE file SET durata = ?, larghezza = ?, altezza = ?, lingue_audio = ?, categoria = ?,"
-                        " motivo = COALESCE(?, motivo), dettagli_letti = ?, aggiornato_il = datetime('now') WHERE id = ?",
-                        pending,
-                    )
-                pending.clear()
+            if not video and not audio:
+                return
+            with self.db.write() as conn:
+                conn.executemany(
+                    "UPDATE file SET durata = ?, larghezza = ?, altezza = ?, lingue_audio = ?, categoria = ?,"
+                    " motivo = COALESCE(?, motivo), dettagli_letti = ?, aggiornato_il = datetime('now') WHERE id = ?",
+                    video,
+                )
+                conn.executemany(
+                    "UPDATE file SET titolo = ?, artista = ?, album = ?, artista_album = ?, traccia = ?, disco_num = ?,"
+                    " anno = ?, genere = ?, durata = ?, raccolta = ?, dettagli_letti = ?, album_id = NULL,"
+                    " aggiornato_il = datetime('now') WHERE id = ?",
+                    audio,
+                )
+            video.clear()
+            audio.clear()
 
         for row in rows:
             self._check(root)
             progress.cartella = os.path.dirname(row["percorso"])
-            if row["categoria"] == "ignorato":
-                pending.append((None, None, None, None, row["categoria"], None, 1, row["id"]))
+            full = os.path.join(root, *row["percorso"].split("/"))
+            if row["tipo"] == "audio":
+                if row["categoria"] == "ignorato":
+                    audio.append((None, None, None, None, None, None, None, None, None, 0, 1, row["id"]))
+                else:
+                    read_tags = self.tag_reader(full)
+                    if read_tags is None and not os.path.isdir(root):
+                        raise DiskGone()
+                    t = audiotags.merge(read_tags, audiotags.from_path(row["percorso"]))
+                    audio.append((t.titolo, t.artista, t.album, t.artista_album, t.traccia, t.disco_num, t.anno,
+                                  t.genere, t.durata, int(t.raccolta), 1 if read_tags is not None else 2, row["id"]))
+            elif row["categoria"] == "ignorato":
+                video.append((None, None, None, None, row["categoria"], None, 1, row["id"]))
             elif row["estensione"] == ".iso":
-                pending.append((None, None, None, None, row["categoria"], None, 2, row["id"]))
+                video.append((None, None, None, None, row["categoria"], None, 2, row["id"]))
             else:
-                full = os.path.join(root, *row["percorso"].split("/"))
                 details = self.reader(full)
                 if details is None:
                     if not os.path.isdir(root):
                         raise DiskGone()
-                    pending.append((None, None, None, None, row["categoria"], None, 2, row["id"]))
+                    video.append((None, None, None, None, row["categoria"], None, 2, row["id"]))
                 else:
                     categoria, motivo = cls.apply_duration(row["categoria"], details.durata, bool(row["dvd"]))
-                    pending.append((details.durata, details.larghezza, details.altezza, details.lingue_audio,
-                                    categoria, motivo, 1, row["id"]))
+                    video.append((details.durata, details.larghezza, details.altezza, details.lingue_audio,
+                                  categoria, motivo, 1, row["id"]))
                 time.sleep(self.pace_sleep / 4)
             progress.dettagli_fatti += 1
-            if len(pending) >= 50:
+            if len(video) + len(audio) >= 50:
                 flush()
         flush()
 

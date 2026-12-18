@@ -98,10 +98,21 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
 - **Titoli:** guessit serve solo a capire tipo, stagione, episodio e parti (CD1/CD2); il titolo si pulisce con una regola propria che conserva le parole italiane («La dolce vita», non «La dolce»).
 
 ### 3.5 Riconoscimento musica
-- Dati letti dai tag (artista, album, titolo, traccia, anno, genere).
-- Senza tag si ricava tutto dalle cartelle: `Artista\Album\01 - Titolo.mp3`.
-- Copertina: prima quella dentro il file, poi `folder.jpg`/`cover.jpg` nella cartella, poi online (MusicBrainz / Cover Art Archive).
-- Si naviga per **Artisti → Album → Brani**, più per **Generi**.
+- Dati letti dai tag con mutagen nella fase «dettagli» della lettura (titolo, artista, album, artista dell'album, traccia,
+  disco, anno, genere, durata, raccolta).
+- Senza tag si ricava tutto dalle cartelle: `Artista\Album\01 - Titolo.mp3`, `Artista - Album\05 Titolo.mp3`,
+  `Artista - Titolo.mp3`, `(1972) Album`, sottocartelle `CD2`; una sola cartella sopra il brano è l'artista.
+  Le cartelle dicono l'artista solo se i tag non ne hanno nessuno.
+- **Album:** i brani di una cartella con lo stesso album; chiave artista + titolo normalizzati, quindi lo stesso album su più dischi
+  è una sola scheda (le copie dello stesso brano si mostrano una volta, preferendo quella collegata e più grande).
+- **Raccolte** (decisione del 18/12/2026): con «artista dell'album» Various Artists / AA.VV., flag compilation, oppure artisti diversi
+  senza artista dell'album → album sotto **«Artisti vari»**. I brani restano trovabili dalla pagina dell'artista.
+- **Copertina** (ricerca online decisa il 18/12/2026): prima un'immagine nella cartella (`folder`, `cover`, `front`, `AlbumArt…`),
+  poi quella dentro il file (ID3, FLAC, MP4), poi online (MusicBrainz release group con punteggio ≥ 90 e titolo simile,
+  Cover Art Archive `front-500`), in sottofondo a 1 richiesta al secondo. Se il disco non è collegato e online non c'è,
+  si riprova quando il disco viene letto.
+- **Generi:** primo genere del tag, tradotto in italiano per i più comuni (Soundtrack → Colonna sonora, Classical → Classica, Opera → Lirica…).
+- Si naviga per **Album** (prima vista, decisione del 18/12/2026) → brani, **Artisti** → album, **Generi** → album.
 
 ### 3.6 Riproduzione
 - **Fino a M4** (decisione del 18/12/2026): «Guarda» apre la copia migliore (collegata, prima parte, risoluzione più alta, file più grande)
@@ -109,7 +120,10 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
 - **Lettore integrato** (mpv incluso nell'installer): legge praticamente tutti i formati senza installare codec.
 - Film a schermo intero con comandi grandi: Pausa, Avanti 10 s, Indietro 10 s, Volume, Esci. Si comanda anche da tastiera (spazio, frecce, Esc).
 - **Continua a guardare:** la posizione si salva da sola. Riaprendo un film compare «Riprendi da 1:12:30» oppure «Ricomincia dall'inizio».
-- Musica: barra del lettore in fondo alla finestra con Riproduci/Pausa, Successivo, Precedente e Volume; si può ascoltare un album intero o un artista in ordine casuale.
+- **Musica (da M3, decisione del 18/12/2026):** barra del lettore dentro Cineteca (elemento audio di WebView2, brani dal server locale
+  con salto nel brano) con Precedente, Riproduci/Pausa, Successivo, posizione, Volume e Chiudi; resta visibile cambiando scheda;
+  tasti multimediali della tastiera. Si ascolta un album intero, in ordine casuale, o tutto un artista in ordine casuale.
+  Formati: mp3, m4a/aac, flac, ogg/opus, wav; gli altri si aprono con il lettore di Windows.
 - Su disco scollegato: messaggio grande con il nome del disco; quando il disco arriva, il film parte da solo.
 
 ### 3.7 Preferiti, già visto, filtri

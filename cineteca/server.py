@@ -10,25 +10,24 @@ from __future__ import annotations
 
 import hmac
 import logging
+import os
+import re
+import subprocess
 import sys
 import threading
 from pathlib import Path
 from typing import Any, Callable
 
 from fastapi import FastAPI, HTTPException, Request
-import os
-import re
-import subprocess
-
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import BUILD, FULL_VERSION, VERSION, autostart, catalog, paths, secret
+from . import BUILD, FULL_VERSION, VERSION, autostart, catalog, music, paths, secret
 from .db import Database
+from .library import FolderError, Library
 from .net import NetError
 from .tmdb import TmdbClient
-from .library import FolderError, Library
 from .updater import Updater
 
 log = logging.getLogger(__name__)
@@ -96,6 +95,7 @@ def create_app(
     opener: Callable[[str], None] | None = None,
     reveal: Callable[[str], None] | None = None,
     tmdb_check: Callable[[str], bool] | None = None,
+    cover_worker=None,
 ) -> FastAPI:
     opener = opener or default_opener
     reveal = reveal or default_reveal
@@ -108,6 +108,10 @@ def create_app(
         host = (request.headers.get("host") or "").split(":")[0]
         if host not in app.state.allowed_hosts:
             return PlainTextResponse("Host non consentito", status_code=403)
+        if request.url.path.startswith("/media/"):
+            # <audio src> non può mandare header: il gettone arriva nell'indirizzo
+            if not hmac.compare_digest(request.query_params.get("t", ""), token):
+                return PlainTextResponse("Gettone mancante o errato", status_code=403)
         if request.url.path.startswith("/api/"):
             sent = request.headers.get("x-cineteca", "")
             if not hmac.compare_digest(sent, token):
@@ -362,6 +366,64 @@ def create_app(
     def open_folder(file_id: int) -> dict[str, Any]:
         reveal(file_or_error(file_id))
         return {"ok": True}
+
+    # --- musica ---------------------------------------------------------------------------
+
+    def cover_status() -> dict:
+        return cover_worker.status() if cover_worker is not None else {}
+
+    @app.get("/api/musica/album")
+    def music_albums(q: str | None = None, genere: str | None = None, artista: str | None = None) -> dict[str, Any]:
+        return {"album": music.albums(db, (q or "").strip() or None, genere, artista), "copertine": cover_status()}
+
+    @app.get("/api/musica/album/{album_id}")
+    def music_album(album_id: int) -> dict[str, Any]:
+        detail = music.album_detail(db, album_id)
+        if detail is None:
+            raise HTTPException(404, "Album non trovato")
+        return detail
+
+    @app.get("/api/musica/artisti")
+    def music_artists(q: str | None = None) -> dict[str, Any]:
+        return {"artisti": music.artists(db, (q or "").strip() or None)}
+
+    @app.get("/api/musica/artisti/{chiave}")
+    def music_artist(chiave: str) -> dict[str, Any]:
+        detail = music.artist_detail(db, chiave)
+        if detail is None:
+            raise HTTPException(404, "Artista non trovato")
+        return detail
+
+    @app.get("/api/musica/artisti/{chiave}/brani")
+    def music_artist_tracks(chiave: str) -> dict[str, Any]:
+        return {"brani": music.artist_tracks(db, chiave)}
+
+    @app.get("/api/musica/generi")
+    def music_genres() -> dict[str, Any]:
+        return {"generi": music.genres(db)}
+
+    @app.get("/media/brani/{file_id}", include_in_schema=False)
+    def stream(file_id: int):
+        path, row = music.audio_path(db, file_id)
+        if row is None:
+            raise HTTPException(404)
+        if not path or not os.path.exists(path):
+            raise HTTPException(409, detail={"messaggio": f"Collega il disco «{row['disco']}»", "disco": row["disco"],
+                                             "disco_id": row["disco_id"]})
+        types = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".flac": "audio/flac",
+                 ".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg", ".wav": "audio/wav"}
+        return FileResponse(path, media_type=types.get(row["estensione"], "application/octet-stream"),
+                            headers={"Cache-Control": "no-store"})
+
+    @app.get("/img/copertine/{name}", include_in_schema=False)
+    def album_cover(name: str):
+        if not POSTER_NAME.match(name):
+            raise HTTPException(404)
+        folder = getattr(cover_worker, "images_dir", None) or (paths.cache_dir() / "copertine")
+        path = folder / name
+        if not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
 
     @app.get("/img/locandine/{name}", include_in_schema=False)
     def poster(name: str):

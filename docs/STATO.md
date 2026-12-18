@@ -1,16 +1,38 @@
 # Cineteca — Stato
 
-Aggiornato al 18/12/2026 (M2, 0.3.0).
+Aggiornato al 18/12/2026 (M3, 0.4.0).
 
 | Milestone | Versione | Stato |
 |---|---|---|
 | **M0 Fondamenta** | 0.1.0 | ✅ build `0.1.0+2` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M1 Dischi e scansione** | 0.2.0 | ✅ build `0.2.0+4` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M2 Film e serie** | 0.3.0 | ✅ build `0.3.0+8` verde e pubblicata nella release `latest` (18/12/2026) |
-| M3 Musica | 0.4.0 | da fare |
+| **M3 Musica** | 0.4.0 | ✅ codice pronto |
 | M4 Lettore | 0.5.0 | da fare |
 | M5 Preferiti e filtri | 0.6.0 | da fare |
 | M6 Rifinitura | 1.0.0 | da fare |
+
+## M3 — cosa c'è
+
+- **Tag:** `cineteca/audiotags.py` (mutagen; chiavi easy, WMA/ASF e APE; ripiego dalle cartelle; generi in italiano; copertina nel file).
+  La fase «dettagli» della lettura legge anche i brani; la migrazione `004_musica.sql` rimette da leggere i brani già trovati.
+- **Album:** `cineteca/music.py` (raggruppamento per cartella + album, «Artisti vari», chiave artista|album, copie unite,
+  artisti, generi, brani di un artista anche dentro le raccolte).
+- **Copertine:** `cineteca/covers.py`, thread «musica»: cartella → file → MusicBrainz/Cover Art Archive (pausa 1,1 s);
+  cache in `%LOCALAPPDATA%\Cineteca\cache\copertine`; stato `senza_disco` ripreso dopo ogni lettura di disco.
+- **API:** `GET /api/musica/album`, `/album/{id}`, `/artisti`, `/artisti/{chiave}`, `/artisti/{chiave}/brani`, `/generi`;
+  `GET /media/brani/{id}?t=<gettone>` (risposte parziali 206 per il salto, 409 se il disco manca); `GET /img/copertine/{nome}`.
+- **Interfaccia:** scheda Musica (Album / Artisti / Generi), pagine album e artista, `player.js` (coda, casuale, tasti multimediali,
+  volume ricordato), `PlayerBar` sempre in fondo, avviso «Collega il disco» comune a film e musica.
+
+### Prove M3
+- pytest: 73 prove, fra cui file audio veri (mp3, flac, m4a) con tag scritti da mutagen e una copertina dentro un FLAC:
+  album, raccolta, brani senza tag, copia su un secondo disco, artisti, generi, copertine da cartella/file/online, streaming con Range.
+- Prova online su GitHub contro MusicBrainz e Cover Art Archive veri (Battisti, «Il mio canto libero»).
+- Interfaccia provata con Playwright: album, ascolto con avanzamento, Successivo, artisti, generi, barra visibile cambiando scheda;
+  a 1000 px nessuno scorrimento orizzontale, nessun errore in console.
+- **Da provare sul PC vero:** una collezione vera (album divisi male o raccolte non riconosciute → segnalarmeli), ascolto in WebView2,
+  tasti multimediali, brani wma aperti con Windows.
 
 ## M2 — cosa c'è
 

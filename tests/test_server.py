@@ -219,3 +219,60 @@ def test_api_chiave_tmdb(m2_client):
     assert "buona" not in stored
     assert m2_client.db.query("SELECT COUNT(*) FROM titoli WHERE tmdb_da_fare = 1")[0][0] == 2
     assert m2_client.put("/api/impostazioni", json={"chiave_tmdb": ""}).json()["tmdb_configurata"] is False
+
+
+def test_api_musica_e_streaming(tmp_path, monkeypatch):
+    import shutil
+    from pathlib import Path
+
+    import cineteca.classify as cls
+    import mutagen
+    from cineteca import music
+    from cineteca.drives import FakeDrives
+    from cineteca.library import Library
+
+    monkeypatch.setattr(cls, "MIN_AUDIO_BYTES", 100)
+    data = Path(__file__).parent / "data"
+    album = tmp_path / "dischi" / "Musica" / "Mina" / "Studio Uno"
+    album.mkdir(parents=True)
+    shutil.copy(data / "silenzio.mp3", album / "01 - Se telefonando.mp3")
+    shutil.copy(data / "silenzio.mp3", album / "02 - Brano.wma")  # formato che la finestra non riproduce
+    f = mutagen.File(album / "01 - Se telefonando.mp3", easy=True)
+    if f.tags is None:
+        f.add_tags()
+    f["artist"], f["album"], f["title"] = "Mina", "Studio Uno", "Se telefonando"
+    f.save()
+    db = Database(tmp_path / "c.db")
+    lib = Library(db, provider=FakeDrives(tmp_path / "dischi"), reader=lambda p: None, pace_sleep=0)
+    lib.detect()
+    while lib._queue:
+        i = lib._queue.pop(0)
+        lib.scan(i, lib._connected[i])
+    music.link_audio(db)
+    app = create_app(db, Updater(current_build=0), TOKEN, web_dir=tmp_path)
+    with TestClient(app) as c:
+        c.headers["X-Cineteca"] = TOKEN
+        albums = c.get("/api/musica/album").json()["album"]
+        assert [a["titolo"] for a in albums] == ["Studio Uno"]
+        detail = c.get(f"/api/musica/album/{albums[0]['id']}").json()
+        tracks = {t["titolo"]: t for t in detail["brani"]}
+        assert tracks["Se telefonando"]["riproducibile"] and not tracks["Brano"]["riproducibile"]
+        fid = tracks["Se telefonando"]["file_id"]
+
+        assert c.get(f"/media/brani/{fid}").status_code == 403                       # senza gettone
+        r = c.get(f"/media/brani/{fid}", params={"t": TOKEN})
+        assert r.status_code == 200 and r.headers["content-type"] == "audio/mpeg"
+        part = c.get(f"/media/brani/{fid}", params={"t": TOKEN}, headers={"Range": "bytes=0-99"})
+        assert part.status_code == 206 and len(part.content) == 100                 # salto nel brano
+
+        artisti = c.get("/api/musica/artisti").json()["artisti"]
+        assert artisti[0]["nome"] == "Mina"
+        assert c.get(f"/api/musica/artisti/{artisti[0]['chiave']}").json()["album"][0]["titolo"] == "Studio Uno"
+        assert len(c.get(f"/api/musica/artisti/{artisti[0]['chiave']}/brani").json()["brani"]) == 2
+        assert c.get("/api/musica/artisti/nessuno").status_code == 404
+
+        with db.write() as conn:
+            conn.execute("UPDATE dischi SET collegato = 0")
+        r = c.get(f"/media/brani/{fid}", params={"t": TOKEN})
+        assert r.status_code == 409 and r.json()["detail"]["disco"] == "Musica"
+    db.close()

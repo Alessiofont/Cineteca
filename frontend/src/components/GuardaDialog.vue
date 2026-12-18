@@ -7,10 +7,10 @@ import AppIcon from './AppIcon.vue'
 const props = defineProps({
   disco: { type: String, required: true },
   discoId: { type: Number, required: true },
-  fileId: { type: Number, required: true },
+  fileId: { type: Number, default: null },   // senza file: avvisa con «pronto» quando il disco arriva
   titolo: { type: String, default: '' }
 })
-const emit = defineEmits(['chiudi', 'aperto'])
+const emit = defineEmits(['chiudi', 'aperto', 'pronto'])
 const errore = ref('')
 const closeBtn = ref(null)
 let timer = null
@@ -20,6 +20,10 @@ async function check () {
     const data = await api.get('/dischi')
     const d = data.dischi.find((x) => x.id === props.discoId)
     if (d && d.collegato) {
+      if (props.fileId == null) {
+        emit('pronto')
+        return
+      }
       await api.post(`/file/${props.fileId}/apri`)
       emit('aperto')
       return

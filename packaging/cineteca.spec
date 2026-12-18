@@ -23,7 +23,7 @@ binaries = collect_dynamic_libs("pymediainfo")  # MediaInfo.dll su Windows
 hiddenimports = []
 hiddenimports += collect_submodules("uvicorn")
 hiddenimports += collect_submodules("guessit") + collect_submodules("babelfish") + collect_submodules("rebulk")
-hiddenimports += collect_submodules("truststore")
+hiddenimports += collect_submodules("truststore") + collect_submodules("mutagen")
 hiddenimports += ["pystray._win32", "cineteca._build_info"]
 
 a = Analysis(

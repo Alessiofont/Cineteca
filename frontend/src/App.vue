@@ -3,6 +3,9 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { store, loadAll, refreshUpdate } from './store.js'
 import AppIcon from './components/AppIcon.vue'
+import PlayerBar from './components/PlayerBar.vue'
+import GuardaDialog from './components/GuardaDialog.vue'
+import { player, diskReady } from './player.js'
 
 const tabs = [
   { to: '/film', label: 'Film' },
@@ -47,6 +50,10 @@ onBeforeUnmount(() => clearInterval(timer))
     <main>
       <RouterView />
     </main>
+
+    <PlayerBar />
+    <GuardaDialog v-if="player.waitingDisk" :disco="player.waitingDisk.disco" :disco-id="player.waitingDisk.discoId"
+                  @chiudi="player.waitingDisk = null" @pronto="diskReady()" />
   </div>
 </template>
 

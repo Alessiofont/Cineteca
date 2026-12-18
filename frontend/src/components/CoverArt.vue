@@ -7,7 +7,9 @@ const props = defineProps({
   anno: { type: [Number, String], default: null },
   locandina: { type: String, default: null },
   grande: { type: Boolean, default: false },
-  spenta: { type: Boolean, default: false }
+  spenta: { type: Boolean, default: false },
+  quadrata: { type: Boolean, default: false },
+  sottotitolo: { type: String, default: null }
 })
 
 const COLORS = ['#7A3B22', '#3B4A5C', '#4A5235', '#7A2E3E', '#8A5A24', '#2E5D5D', '#4A3566', '#6B3A2A', '#2F3B52', '#5C4A2E', '#3D5A3A', '#7A4B2E', '#2F4E6B', '#5C3D2E']
@@ -21,9 +23,10 @@ const broken = ref(false)
 </script>
 
 <template>
-  <div class="cover" :class="{ grande, spenta }" :style="{ background: color }">
+  <div class="cover" :class="{ grande, spenta, quadrata }" :style="{ background: color }">
     <img v-if="locandina && !broken" :src="locandina" :alt="`Locandina di ${titolo}`" loading="lazy" @error="broken = true">
     <div v-else class="generated" aria-hidden="true">
+      <div v-if="sottotitolo" class="year">{{ sottotitolo }}</div>
       <div class="title">{{ titolo }}</div>
       <div v-if="anno" class="year">{{ anno }}</div>
     </div>
@@ -40,6 +43,7 @@ const broken = ref(false)
   color: #fff;
   width: 100%;
 }
+.cover.quadrata { aspect-ratio: 1 / 1; }
 .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cover.spenta img, .cover.spenta .generated { filter: grayscale(0.7) brightness(0.6); }
 .generated {

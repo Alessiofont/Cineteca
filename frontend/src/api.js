@@ -19,6 +19,10 @@ export function initToken () {
   }
 }
 
+export function getToken () {
+  return token
+}
+
 export class ApiError extends Error {
   constructor (message, status, data) {
     super(message)

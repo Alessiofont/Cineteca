@@ -23,6 +23,7 @@ import time
 from . import FULL_VERSION, paths
 from .db import Database
 from .instance import SingleInstance, notify_running
+from .covers import CoverWorker
 from .enricher import Enricher
 from .library import Library
 from .server import create_app
@@ -136,11 +137,13 @@ def run_server_only(port: int) -> int:
     updater = Updater()
     library = Library(db, notify=lambda text: log.info("Notifica: %s", text))
     enricher = Enricher(db)
-    library.after_scan = enricher.wake
+    covers = CoverWorker(db)
+    library.after_scan = lambda: (enricher.wake(), covers.on_disk_connected())
     library.start()
     enricher.start()
+    covers.start()
     token = os.environ.get("CINETECA_TOKEN") or secrets.token_urlsafe(24)
-    app = create_app(db, updater, token, library=library, enricher=enricher)
+    app = create_app(db, updater, token, library=library, enricher=enricher, cover_worker=covers)
     server = ServerThread(app, port)
     server.start()
     print(f"Cineteca {FULL_VERSION} (solo server)")
@@ -175,7 +178,11 @@ def verify_build() -> int:
             raise RuntimeError("Classificazione dei file non funzionante")
         if classify("Don Matteo 1x02.avi", 10**9).categoria != "episodio":
             raise RuntimeError("guessit non funzionante")
-        from . import mediainfo
+        from . import audiotags, mediainfo
+
+        if audiotags.clean_genre("Soundtrack") != "Colonna sonora":
+            raise RuntimeError("Lettura dei tag audio non funzionante")
+        import mutagen.mp3  # noqa: F401
 
         if sys.platform == "win32" and not mediainfo.available():
             raise RuntimeError("MediaInfo.dll mancante")
@@ -236,7 +243,8 @@ def main(argv: list[str] | None = None) -> int:
 
     library = Library(db, notify=lambda text: shell.tray.notify(text) if shell.tray else None)
     enricher = Enricher(db)
-    library.after_scan = enricher.wake
+    covers = CoverWorker(db)
+    library.after_scan = lambda: (enricher.wake(), covers.on_disk_connected())
 
     def pick_folder() -> str | None:
         if shell.window is None:
@@ -248,7 +256,8 @@ def main(argv: list[str] | None = None) -> int:
         return result[0] if isinstance(result, (list, tuple)) else str(result)
 
     token = secrets.token_urlsafe(32)
-    server = ServerThread(create_app(db, updater, token, library=library, pick_folder=pick_folder, enricher=enricher), args.porta or 0)
+    server = ServerThread(create_app(db, updater, token, library=library, pick_folder=pick_folder, enricher=enricher,
+                                     cover_worker=covers), args.porta or 0)
     server.start()
     url = f"http://127.0.0.1:{server.port}/?t={token}"
     log.info("Server locale sulla porta %s", server.port)
@@ -272,7 +281,7 @@ def main(argv: list[str] | None = None) -> int:
         threading.Thread(target=updater.check_and_install, kwargs={"manual": True}, daemon=True).start()
 
     shell.tray = Tray(on_open=shell.show, on_updates=check_now, on_quit=shell.quit)
-    shell.on_quit_extra += [updater.stop, library.stop, enricher.stop, server.stop]
+    shell.on_quit_extra += [updater.stop, library.stop, enricher.stop, covers.stop, server.stop]
 
     instance.listen(lambda: shell.show())
 
@@ -281,6 +290,7 @@ def main(argv: list[str] | None = None) -> int:
         updater.start()
         library.start()
         enricher.start()
+        covers.start()
 
     webview.start(
         started,
