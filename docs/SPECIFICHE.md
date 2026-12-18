@@ -80,8 +80,17 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
    - **TMDB (solo se c'è una chiave in Impostazioni):** usa l'identificativo trovato su Wikidata, oppure fa una ricerca in italiano. Aggiunge locandina, sfondo e trama in italiano, e completa ciò che manca.
    - Il risultato migliore si sceglie in base a titolo simile, anno uguale o vicino e durata compatibile.
 3. Si salvano titolo italiano e originale, anno, locandina (in cache sul PC), trama, generi, regista, primi attori e durata. **Senza locandina** si genera una copertina pulita con titolo e anno su fondo colorato, sempre leggibile.
-4. **Miglior ipotesi:** si prende sempre il risultato migliore. Ogni scheda ha il tasto **«Non è questo film»**, che mostra 5 alternative e una ricerca libera.
-5. Senza internet il film entra con il nome ripulito e viene arricchito appena torna la rete.
+4. **Miglior ipotesi:** si prende il risultato con il punteggio più alto (somiglianza del titolo con etichetta, titolo originale
+   e alias; anno uguale +0,3, a un anno di distanza +0,15, diverso −0,25; durata compatibile ±0,1; piccolo vantaggio alle opere
+   con una voce su Wikipedia, per gli omonimi senza anno). Sotto 0,45 la scheda resta «non trovata» col nome del file.
+   Ogni scheda ha il tasto **«Non è questo film»**: 5 proposte, ricerca con un altro titolo, oppure titolo scritto a mano.
+   Le schede corrette a mano non vengono più toccate dalla ricerca automatica.
+5. Senza internet il film entra con il nome ripulito e viene arricchito appena torna la rete (dopo 3 errori di rete di fila
+   si aspettano 5 minuti; le schede in errore si riprovano dopo 20 minuti).
+6. **Una scheda per opera** (decisione del 18/12/2026): più copie dello stesso film, anche su dischi diversi, finiscono sulla stessa
+   scheda (stesso identificativo Wikidata). Il nome provvisorio già risolto resta come alias, così le copie nuove non si ricercano.
+7. **Tempi:** circa 2 secondi per scheda (ricerca, dettagli, nomi, trama), una richiesta alla volta; la ricerca parte da sola
+   in sottofondo appena un titolo entra in catalogo (decisione del 18/12/2026).
 - Video riconosciuti come episodi (`S01E02`, `1x02`, cartelle «Stagione 1») → scaffale **Serie TV**: serie → stagioni → episodi, con locandina e trama della serie dalle stesse fonti dei film. «Continua a guardare» propone l'episodio successivo.
 - Video personali o brevi vengono **ignorati**: durata sotto i 40 minuti, oppure nomi da fotocamera o telefono (`VID_2019…`, `MOV_0012`, `DSC…`, `20190512_101010`). Gli episodi delle serie e i DVD non vengono scartati per la durata.
 - Ignorati anche anteprime e trailer piccoli, video sotto i 5 MB, audio sotto i 50 KB.
@@ -95,6 +104,8 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
 - Si naviga per **Artisti → Album → Brani**, più per **Generi**.
 
 ### 3.6 Riproduzione
+- **Fino a M4** (decisione del 18/12/2026): «Guarda» apre la copia migliore (collegata, prima parte, risoluzione più alta, file più grande)
+  con il programma predefinito di Windows. Se il disco non è collegato compare «Collega il disco "…"» e, appena arriva, il file si apre da solo.
 - **Lettore integrato** (mpv incluso nell'installer): legge praticamente tutti i formati senza installare codec.
 - Film a schermo intero con comandi grandi: Pausa, Avanti 10 s, Indietro 10 s, Volume, Esci. Si comanda anche da tastiera (spazio, frecce, Esc).
 - **Continua a guardare:** la posizione si salva da sola. Riaprendo un film compare «Riprendi da 1:12:30» oppure «Ricomincia dall'inizio».
@@ -108,7 +119,8 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
 - **Cerca:** un'unica casella per titoli, attori, registi, artisti, album e brani.
 
 ### 3.8 Schermate
-- **Film:** riga «Continua a guardare», poi la griglia di locandine con i filtri in alto.
+- **Film:** riga «Continua a guardare» (M4), poi la griglia di locandine con ricerca e ordine in alto
+  (**alfabetico** di default, «Aggiunti di recente», «Per anno»; decisione del 18/12/2026); i filtri arrivano in M5.
 - **Serie TV:** griglia delle serie → stagioni → episodi, con il segno «già visto» per ogni episodio.
 - **Scheda film:** locandina, titolo, anno, durata, trama, generi, regista, attori (cliccabili → filtro), disco in cui si trova, tasti «Guarda», «Preferito», «Già visto», «Non è questo film», «Apri cartella».
 - **Musica:** griglia di copertine (Artisti / Album / Generi).

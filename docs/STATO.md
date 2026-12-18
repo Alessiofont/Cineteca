@@ -1,16 +1,43 @@
 # Cineteca — Stato
 
-Aggiornato al 18/12/2026 (0.2.1).
+Aggiornato al 18/12/2026 (M2, 0.3.0).
 
 | Milestone | Versione | Stato |
 |---|---|---|
 | **M0 Fondamenta** | 0.1.0 | ✅ build `0.1.0+2` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M1 Dischi e scansione** | 0.2.0 | ✅ build `0.2.0+4` verde e pubblicata nella release `latest` (18/12/2026) |
-| M2 Film e serie | 0.3.0 | da fare |
+| **M2 Film e serie** | 0.3.0 | ✅ codice pronto; prove online su GitHub verdi |
 | M3 Musica | 0.4.0 | da fare |
 | M4 Lettore | 0.5.0 | da fare |
 | M5 Preferiti e filtri | 0.6.0 | da fare |
 | M6 Rifinitura | 1.0.0 | da fare |
+
+## M2 — cosa c'è
+
+- **Database:** migrazione `003_titoli.sql` (`titoli`, `titoli_alias`, colonna `file.titolo_id`).
+- **Catalogo** (`cineteca/catalog.py`): collega film ed episodi alle schede con chiavi provvisorie (`nome:<titolo>|<anno>`,
+  `serie:<nome>`), unisce le schede con lo stesso identificativo Wikidata, toglie le schede vuote, prepara griglia, scheda e stagioni.
+- **Ricerca online** (`cineteca/enricher.py`, thread «schede-online»): Wikidata (`list=search` con `haswbstatement:P31=…`,
+  ripiego `wbsearchentities`), `wbgetentities` per dettagli e nomi, riassunto di Wikipedia, locandina da Commons (P3383/P18),
+  TMDB facoltativo (`cineteca/tmdb.py`, chiave v3 o token v4). Locandine in `%LOCALAPPDATA%\Cineteca\cache\locandine`, 500 px JPEG.
+- **Rete** (`cineteca/net.py`): stesso TLS degli aggiornamenti (truststore), User-Agent dell'app, nuovi tentativi su 429/5xx.
+- **Chiave TMDB** (`cineteca/secret.py`): DPAPI di Windows per l'utente; mai restituita dall'API.
+- **API:** `GET /api/film`, `GET /api/serie`, `GET /api/titoli/{id}`, `GET /api/titoli/{id}/alternative`,
+  `POST /api/titoli/{id}/scegli`, `POST /api/titoli/{id}/nome`, `POST /api/file/{id}/apri`, `POST /api/file/{id}/cartella`,
+  `GET /img/locandine/{nome}.jpg` (senza gettone, solo nomi validi), `chiave_tmdb` in `PUT /api/impostazioni`.
+- **Interfaccia:** griglia Film (caricamento a blocchi di 60), scheda film, griglia e scheda Serie TV, «Non è questo film»,
+  avviso «Collega il disco» che apre il file appena il disco arriva, sezione TMDB in Impostazioni.
+
+### Prove M2
+- pytest: 66 prove con rete finta (copie unite, anno decisivo fra omonimi, nome già risolto senza nuove ricerche, serie con copie,
+  rete assente e ripresa, correzione a mano, TMDB, segreto, API).
+- **Prove contro i servizi veri** su GitHub (`tests/test_rete.py`, `CINETECA_PROVE_RETE=1`, passo non bloccante): La dolce vita,
+  Il buono il brutto il cattivo, Il sorpasso, Ladri di biciclette con anno e regista giusti, trama da Wikipedia, Don Matteo,
+  locandina di Metropolis da Commons. Tempo per scheda completa ≈ 2 s.
+- Interfaccia provata con Playwright su dischi e rete finti (griglia, ordine per anno, ricerca per attore, scheda, Guarda,
+  Non è questo film, serie); a 1000 px nessuno scorrimento orizzontale, nessun errore in console.
+- **Da provare sul PC vero:** schede su una collezione vera (titoli riconosciuti male → «Non è questo film» e segnalarmeli),
+  Guarda con il lettore di Windows, avviso «Collega il disco» con un disco vero, chiave TMDB.
 
 ## M1 — cosa c'è
 

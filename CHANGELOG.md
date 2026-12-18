@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.0 — M2 Film e serie (18/12/2026)
+
+### Novità
+- **Schede dei film e delle serie**, cercate da sole in sottofondo appena un titolo entra in catalogo:
+  titolo italiano e originale, anno, durata, generi, regia, attori (da Wikidata), trama (dal riassunto di Wikipedia)
+  e locandina quando è su Wikimedia Commons. Nessuna chiave necessaria.
+- Senza internet le schede restano col nome del file e si completano da sole appena torna la connessione.
+- **Una sola scheda per film** anche se ci sono più copie su più dischi: nella scheda «Si trova su» elenca tutte le copie,
+  con disco, qualità e dimensione.
+- **Griglia dei film** con locandine o copertine generate (titolo e anno su un colore), ordine alfabetico,
+  «Aggiunti di recente» o «Per anno», ricerca per titolo, attore o regista. I film su dischi scollegati sono in grigio.
+- **Scheda film**: tasto **Guarda** (apre la copia migliore con il lettore di Windows; in M4 arriva il lettore integrato),
+  «Apri cartella», attori cliccabili, elenco delle copie con «Guarda questa copia».
+- **Disco non collegato**: «Collega il disco "WD Rosso 2TB"»; appena il disco viene collegato il film parte da solo.
+- **Non è questo film / Non è questa serie**: proposte da Wikidata, ricerca con un altro titolo oppure titolo scritto a mano.
+  Le schede corrette a mano non vengono più cambiate.
+- **Serie TV**: griglia delle serie, scheda con stagioni ed episodi e tasto Guarda per ogni episodio.
+- **TMDB facoltativo**: in Impostazioni si può inserire una chiave gratuita di TMDB (salvata cifrata con DPAPI di Windows);
+  aggiunge locandine e trame in italiano anche alle schede già trovate.
+- Avviso in Film e Serie TV mentre le schede si stanno cercando, con quante ne mancano.
+
+### Da fare dopo l'aggiornamento
+- Niente. Alla prima apertura Cineteca cerca le schede di tutti i titoli già trovati: circa 2 secondi a titolo,
+  in sottofondo (per 3.000 film un paio d'ore), e intanto l'app si può usare.
+
 ## 0.2.1 — Correzione aggiornamenti (18/12/2026)
 
 ### Correzioni
