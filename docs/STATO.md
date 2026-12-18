@@ -4,7 +4,7 @@ Aggiornato al 18/12/2026.
 
 | Milestone | Versione | Stato |
 |---|---|---|
-| **M0 Fondamenta** | 0.1.0 | ✅ codice pronto, in attesa della prima build su GitHub |
+| **M0 Fondamenta** | 0.1.0 | ✅ build `0.1.0+2` verde e pubblicata nella release `latest` (18/12/2026) |
 | M1 Dischi e scansione | 0.2.0 | da fare |
 | M2 Film e serie | 0.3.0 | da fare |
 | M3 Musica | 0.4.0 | da fare |
@@ -37,12 +37,15 @@ Aggiornato al 18/12/2026.
   rete assente, app occupata, istanza unica).
 - Interfaccia provata con Playwright a 1440 e 1000 px: nessun errore in console, nessuno scorrimento orizzontale.
 - Build PyInstaller provata su Linux in modalità `--solo-server` (API e interfaccia servite dal pacchetto).
-- **Non ancora provato:** finestra, area di notifica, installer e aggiornamento su Windows vero. La prima prova la fa la CI
-  al primo push; poi va provato a mano sul PC (vedi `installazione.md`).
+- **CI su windows-latest (build 2):** prove, verifica dell'eseguibile (pythonnet/WebView2 e pystray caricati),
+  `--solo-server` con la versione giusta, installazione silenziosa con voce di avvio in `Run` e riapertura automatica di Cineteca.
+- **Aggiornamento dal vero:** da sandbox, `latest.json` letto dalla release e installer da 17 MB scaricato con SHA-256 verificato.
+- **Non ancora provato a mano:** finestra e area di notifica su un PC vero, aggiornamento completo da una build alla successiva.
+- Lezione CI: in PowerShell `Start-Process -Wait` aspetta anche i processi figli; l'installer avvia Cineteca, quindi si usa `WaitForExit()`.
 
 ## Da fare dopo l'aggiornamento (M0)
 
-1. Creare il repo **pubblico** `Alessiofont/Cineteca` su GitHub e fare il primo push su `main`.
-2. Controllare che il workflow **Build** finisca in verde e che la release `latest` contenga `Cineteca-Setup.exe` e `latest.json`.
+1. ~~Creare il repo pubblico e fare il primo push~~ fatto.
+2. ~~Build verde e release `latest` con `Cineteca-Setup.exe` e `latest.json`~~ fatto.
 3. Scaricare e installare `Cineteca-Setup.exe` su un PC di prova; verificare avvio, area di notifica e Impostazioni.
 4. Fare un secondo push qualsiasi e verificare che l'app installata si aggiorni da sola (entro 1 minuto dal riavvio, oppure con «Controlla aggiornamenti»).
