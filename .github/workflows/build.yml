@@ -70,6 +70,28 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
           Write-Host "Versione: $v"
 
+      - name: mpv per Windows (lettore dei film)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $rel = gh api repos/shinchiro/mpv-winbuild-cmake/releases/latest | ConvertFrom-Json
+          $asset = $rel.assets | Where-Object { $_.name -match '^mpv-x86_64-\d{8}-git-[0-9a-f]+\.7z$' } | Select-Object -First 1
+          if (-not $asset) { throw "Build di mpv per Windows non trovata" }
+          Write-Host "mpv: $($rel.tag_name) — $($asset.name)"
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "$env:RUNNER_TEMP\mpv.7z"
+          7z x "$env:RUNNER_TEMP\mpv.7z" "-ovendor\mpv" -y | Out-Null
+          if (-not (Test-Path "vendor\mpv\mpv.exe")) { throw "mpv.exe mancante nell'archivio" }
+          "$($rel.tag_name) $($asset.name) $($asset.browser_download_url)" | Out-File -Encoding utf8 vendor\mpv\VERSIONE-MPV.txt
+          Copy-Item docs\licenze.md vendor\mpv\LICENZE.md
+          $v = & vendor\mpv\mpv.com --version | Select-Object -First 1
+          Write-Host $v
+
+      - name: Prova del lettore (mpv con lo script di Cineteca)
+        run: |
+          $out = & vendor\mpv\mpv.com --no-config --vo=null --ao=null --frames=1 "--script=cineteca\mpv\cineteca.lua" "--input-conf=cineteca\mpv\input.conf" "--script-opts-append=cineteca-state=$env:RUNNER_TEMP\stato.json" "av://lavfi:testsrc=duration=3" 2>&1
+          $out | Select-Object -Last 15 | ForEach-Object { Write-Host $_ }
+          if ($out -match "\[cineteca\].*(error|Error)") { throw "Errore nello script del lettore" }
+
       - name: PyInstaller
         run: pyinstaller packaging/cineteca.spec --noconfirm
 

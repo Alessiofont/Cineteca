@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
-import { bytes, duration, resolution } from '../format.js'
+import { bytes, clock, duration, openedMessage, resolution } from '../format.js'
 import CoverArt from '../components/CoverArt.vue'
 import GuardaDialog from '../components/GuardaDialog.vue'
 import AlternativePanel from '../components/AlternativePanel.vue'
@@ -33,11 +33,11 @@ const meta = computed(() => {
 })
 const fonte = computed(() => ({ wikipedia: 'Trama da Wikipedia', tmdb: 'Trama da TMDB' })[t.value?.trama_fonte] || '')
 
-async function guarda (copia) {
+async function guarda (copia, riprendi = true) {
   avviso.value = ''
   try {
-    await api.post(`/file/${copia.file_id}/apri`)
-    avviso.value = 'Il film si sta aprendo con il lettore di Windows…'
+    const res = await api.post(`/file/${copia.file_id}/apri`, { riprendi })
+    avviso.value = openedMessage(res)
   } catch (e) {
     if (e.status === 409 && e.data) waiting.value = { disco: e.data.disco, discoId: e.data.disco_id, fileId: copia.file_id }
     else avviso.value = e.message
@@ -84,11 +84,21 @@ function quality (c) {
         </div>
 
         <div class="actions">
-          <button v-if="best" type="button" class="btn btn-primary big" @click="guarda(best)">
+          <template v-if="t.riprendi">
+            <button type="button" class="btn btn-primary big" @click="guarda({ file_id: t.riprendi.file_id }, true)">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
+              Riprendi da {{ clock(t.riprendi.posizione) }}
+            </button>
+            <button type="button" class="btn big" @click="guarda({ file_id: t.riprendi.file_id }, false)">Ricomincia dall'inizio</button>
+          </template>
+          <button v-else-if="best" type="button" class="btn btn-primary big" @click="guarda(best)">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
             Guarda
           </button>
           <button v-if="best" type="button" class="btn big" @click="cartella(best)">Apri cartella</button>
+        </div>
+        <div v-if="t.riprendi && t.riprendi.durata" class="progress" :aria-label="`Visto fino a ${clock(t.riprendi.posizione)}`">
+          <div :style="{ width: Math.min(100, Math.round(t.riprendi.posizione * 100 / t.riprendi.durata)) + '%' }"></div>
         </div>
         <p v-if="avviso" class="note" role="status">{{ avviso }}</p>
 
@@ -131,7 +141,7 @@ function quality (c) {
     </div>
 
     <GuardaDialog v-if="waiting" :disco="waiting.disco" :disco-id="waiting.discoId" :file-id="waiting.fileId" :titolo="t?.titolo"
-                  @chiudi="waiting = null" @aperto="waiting = null; avviso = 'Il film si sta aprendo con il lettore di Windows…'" />
+                  @chiudi="waiting = null" @aperto="waiting = null; avviso = 'Il film si apre nel lettore di Cineteca…'" />
   </div>
 </template>
 
@@ -146,6 +156,8 @@ function quality (c) {
 .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .big { min-height: 3rem; font-size: 1.15rem; padding: 0 1.4rem; }
 .note { color: var(--ok); font-weight: 700; }
+.progress { height: 0.5rem; max-width: 30rem; border-radius: 0.25rem; background: var(--field); overflow: hidden; }
+.progress > div { height: 100%; background: var(--accent); }
 .plot { display: flex; flex-direction: column; gap: 0.4rem; max-width: 40rem; }
 .plot p:first-child { font-size: 1.1rem; }
 .small { font-size: 0.85rem; }

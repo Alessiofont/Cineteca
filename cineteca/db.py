@@ -77,9 +77,20 @@ def migrate(conn: sqlite3.Connection, folder: Path | None = None) -> list[int]:
         return applied
 
 
+def _strip_comment(line: str) -> str:
+    """Toglie un commento «-- …» a fine riga, ma non dentro le stringhe tra apici."""
+    in_quote = False
+    for i, ch in enumerate(line):
+        if ch == "'":
+            in_quote = not in_quote
+        elif ch == "-" and not in_quote and line[i:i + 2] == "--":
+            return line[:i]
+    return line
+
+
 def _split_sql(sql: str) -> list[str]:
     """Divide uno script in istruzioni (le migrazioni non usano trigger con ';' interni)."""
-    lines = [line for line in sql.splitlines() if not line.strip().startswith("--")]
+    lines = [_strip_comment(line) for line in sql.splitlines()]
     return [part.strip() for part in "\n".join(lines).split(";") if part.strip()]
 
 

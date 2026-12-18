@@ -1,6 +1,6 @@
 # Cineteca — Stato
 
-Aggiornato al 18/12/2026 (M3, 0.4.0).
+Aggiornato al 18/12/2026 (M4, 0.5.0).
 
 | Milestone | Versione | Stato |
 |---|---|---|
@@ -8,9 +8,32 @@ Aggiornato al 18/12/2026 (M3, 0.4.0).
 | **M1 Dischi e scansione** | 0.2.0 | ✅ build `0.2.0+4` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M2 Film e serie** | 0.3.0 | ✅ build `0.3.0+8` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M3 Musica** | 0.4.0 | ✅ build `0.4.0+12` verde e pubblicata nella release `latest` (18/12/2026) |
-| M4 Lettore | 0.5.0 | da fare |
+| **M4 Lettore** | 0.5.0 | ✅ codice pronto |
 | M5 Preferiti e filtri | 0.6.0 | da fare |
 | M6 Rifinitura | 1.0.0 | da fare |
+
+## M4 — cosa c'è
+
+- **Barra di comandi:** `cineteca/mpv/cineteca.lua` (disegno ASS: tasti con la scritta, avanzamento, titolo, suggerimento dei tasti,
+  conto alla rovescia del prossimo episodio, scelta dei sottotitoli, stato JSON ogni 2 s con l'ultima posizione buona) e `cineteca/mpv/input.conf`.
+- **Lettore:** `cineteca/videoplayer.py` (trova `mpv.exe`, lista `.m3u8`, argomenti, thread che legge lo stato e salva in `visioni`,
+  percorso dello stato senza accenti tramite nome breve 8.3). Migrazione `005_visioni.sql`.
+- **Liste:** `catalog.play_items` (episodio + successivi collegati, parti del film sullo stesso disco), `catalog.continue_watching`,
+  `riprendi` nella scheda film, posizione e «visto» negli episodi.
+- **API:** `POST /api/file/{id}/apri` con `{"riprendi": true|false}` → `{"lettore": "cineteca"|"windows", "da": secondi}`; `GET /api/continua`.
+- **Interfaccia:** riga «Continua a guardare» in Film, «Riprendi da» / «Ricomincia dall'inizio» nella scheda, episodi con «Riprendi da» e «Visto».
+- **Pacchetto:** la CI scarica l'ultima build di mpv per Windows (shinchiro, `mpv-x86_64-AAAAMMGG-git-*.7z`), prova lo script con `mpv.com`,
+  la mette in `vendor/mpv` → `mpv\` nell'installazione con `VERSIONE-MPV.txt` e `LICENZE.md` (`docs/licenze.md`).
+  `--verifica` controlla che `mpv.exe` e lo script ci siano.
+
+### Prove M4
+- pytest: 79 prove, fra cui liste di episodi e parti, regola del «visto», salvataggio della posizione e passaggio al file dopo,
+  API Guarda/Riprendi/Continua e **una prova con mpv vero** (si apre, parte dal minuto 1, si chiude e la posizione resta).
+- Prova a mano con mpv vero su schermo virtuale: barra con i tasti, clic su Pausa, partenza dal punto salvato,
+  «Prossimo episodio fra 10 secondi» → «Guarda subito», Esc ed Esci; dall'interfaccia: Guarda → salto col clic → Esci →
+  «Continua a guardare: Il sorpasso, Riprendi da 10:53».
+- **Da provare sul PC vero:** finestra e scheda video su Windows (accelerazione), barra leggibile a schermo intero, file DivX/AVI vecchi,
+  DVD in cartelle VIDEO_TS (si apre il primo file del titolo principale), audio e sottotitoli multipli.
 
 ## M3 — cosa c'è
 

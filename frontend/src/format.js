@@ -61,3 +61,18 @@ export function resolution (w, h) {
   if (h >= 700) return 'HD'
   return 'DVD / SD'
 }
+
+// 4352 → «1:12:32»
+export function clock (seconds) {
+  const t = Math.max(0, Math.floor(seconds || 0))
+  const h = Math.floor(t / 3600)
+  const m = Math.floor((t % 3600) / 60)
+  const s = t % 60
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`
+}
+
+export function openedMessage (res, what = 'Il film') {
+  return res && res.lettore === 'cineteca'
+    ? `${what} si apre nel lettore di Cineteca…`
+    : `${what} si apre con il lettore di Windows…`
+}

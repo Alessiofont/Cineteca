@@ -29,6 +29,7 @@ from .library import Library
 from .server import create_app
 from .tray import Tray
 from .updater import Updater
+from .videoplayer import VideoPlayer
 
 log = logging.getLogger("cineteca")
 
@@ -138,12 +139,14 @@ def run_server_only(port: int) -> int:
     library = Library(db, notify=lambda text: log.info("Notifica: %s", text))
     enricher = Enricher(db)
     covers = CoverWorker(db)
+    player = VideoPlayer(db)
     library.after_scan = lambda: (enricher.wake(), covers.on_disk_connected())
     library.start()
     enricher.start()
     covers.start()
     token = os.environ.get("CINETECA_TOKEN") or secrets.token_urlsafe(24)
-    app = create_app(db, updater, token, library=library, enricher=enricher, cover_worker=covers)
+    app = create_app(db, updater, token, library=library, enricher=enricher, cover_worker=covers,
+                     video_player=player)
     server = ServerThread(app, port)
     server.start()
     print(f"Cineteca {FULL_VERSION} (solo server)")
@@ -186,6 +189,12 @@ def verify_build() -> int:
 
         if sys.platform == "win32" and not mediainfo.available():
             raise RuntimeError("MediaInfo.dll mancante")
+        from .videoplayer import find_mpv, mpv_assets
+
+        if not (mpv_assets() / "cineteca.lua").exists():
+            raise RuntimeError("Script del lettore mancante")
+        if getattr(sys, "frozen", False) and not find_mpv():
+            raise RuntimeError("mpv.exe mancante")
     except Exception:
         log.exception("Verifica della build non riuscita")
         return 3
@@ -234,8 +243,10 @@ def main(argv: list[str] | None = None) -> int:
                 (da, a, esito, dettaglio),
             )
 
+    player = VideoPlayer(db)
     updater = Updater(
         on_quit=shell.quit,
+        is_busy=player.busy,
         auto_enabled=lambda: db.get_setting("aggiornamenti_automatici", "1") == "1",
         record=record,
     )
@@ -257,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
 
     token = secrets.token_urlsafe(32)
     server = ServerThread(create_app(db, updater, token, library=library, pick_folder=pick_folder, enricher=enricher,
-                                     cover_worker=covers), args.porta or 0)
+                                     cover_worker=covers, video_player=player), args.porta or 0)
     server.start()
     url = f"http://127.0.0.1:{server.port}/?t={token}"
     log.info("Server locale sulla porta %s", server.port)
@@ -281,7 +292,7 @@ def main(argv: list[str] | None = None) -> int:
         threading.Thread(target=updater.check_and_install, kwargs={"manual": True}, daemon=True).start()
 
     shell.tray = Tray(on_open=shell.show, on_updates=check_now, on_quit=shell.quit)
-    shell.on_quit_extra += [updater.stop, library.stop, enricher.stop, covers.stop, server.stop]
+    shell.on_quit_extra += [updater.stop, library.stop, enricher.stop, covers.stop, player.stop, server.stop]
 
     instance.listen(lambda: shell.show())
 

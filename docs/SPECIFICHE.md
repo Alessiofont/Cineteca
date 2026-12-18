@@ -115,16 +115,27 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
 - Si naviga per **Album** (prima vista, decisione del 18/12/2026) → brani, **Artisti** → album, **Generi** → album.
 
 ### 3.6 Riproduzione
-- **Fino a M4** (decisione del 18/12/2026): «Guarda» apre la copia migliore (collegata, prima parte, risoluzione più alta, file più grande)
-  con il programma predefinito di Windows. Se il disco non è collegato compare «Collega il disco "…"» e, appena arriva, il file si apre da solo.
-- **Lettore integrato** (mpv incluso nell'installer): legge praticamente tutti i formati senza installare codec.
-- Film a schermo intero con comandi grandi: Pausa, Avanti 10 s, Indietro 10 s, Volume, Esci. Si comanda anche da tastiera (spazio, frecce, Esc).
-- **Continua a guardare:** la posizione si salva da sola. Riaprendo un film compare «Riprendi da 1:12:30» oppure «Ricomincia dall'inizio».
+- **Film (da M4):** mpv incluso nell'installer (`mpv\mpv.exe`, build di shinchiro), con la barra di comandi di Cineteca
+  (`cineteca/mpv/cineteca.lua`) al posto di quella di mpv e i tasti di `cineteca/mpv/input.conf`.
+  - **Finestra grande** (massimizzata) con i tasti **«Schermo intero» / «Finestra»** ed **«Esci»** ben scritti (decisione del 18/12/2026),
+    più Pausa/Riprendi, − 10 s, + 10 s, Volume −, Volume +; barra di avanzamento con i tempi e salto col clic.
+    La barra compare muovendo il mouse, sparisce dopo 3 s mentre il film va e resta visibile in pausa.
+  - Tastiera: Spazio/clic destro pausa, frecce ±10 s e volume, Maiusc+frecce ±60 s, Invio/doppio clic/F schermo intero,
+    Esc: da schermo intero torna alla finestra, in finestra chiude; Q e la X della finestra chiudono.
+  - **Lingue** (decisione del 18/12/2026): audio italiano preferito; sottotitoli spenti, accesi solo se l'audio non è italiano e c'è un sottotitolo italiano.
+  - **Episodi** (decisione del 18/12/2026): lista con l'episodio scelto e i successivi su dischi collegati; a fine episodio
+    «Prossimo episodio fra 10 secondi» con «Guarda subito» e «Fermati». **Parti di un film:** si susseguono senza chiedere.
+  - **Posizione:** lo script scrive lo stato ogni 2 s (e alla chiusura, con l'ultima posizione buona) in un file JSON; Cineteca la salva
+    in `visioni`. Sotto i 30 s non si salva il punto; «visto» oltre il 92% o a meno di 4 minuti dalla fine (dopo metà film).
+  - Mentre il lettore è aperto l'aggiornamento automatico aspetta.
+  - Senza mpv (sviluppo) «Guarda» usa il programma predefinito di Windows.
 - **Musica (da M3, decisione del 18/12/2026):** barra del lettore dentro Cineteca (elemento audio di WebView2, brani dal server locale
   con salto nel brano) con Precedente, Riproduci/Pausa, Successivo, posizione, Volume e Chiudi; resta visibile cambiando scheda;
   tasti multimediali della tastiera. Si ascolta un album intero, in ordine casuale, o tutto un artista in ordine casuale.
   Formati: mp3, m4a/aac, flac, ogg/opus, wav; gli altri si aprono con il lettore di Windows.
-- Su disco scollegato: messaggio grande con il nome del disco; quando il disco arriva, il film parte da solo.
+- **Continua a guardare** (decisione del 18/12/2026): in cima alla scheda Film (film ed episodi lasciati a metà, uno per scheda,
+  il più recente per primo) e nella scheda del film («Riprendi da …» / «Ricomincia dall'inizio»).
+- Su disco scollegato: «Collega il disco "…"»; quando il disco arriva, il film parte da solo.
 
 ### 3.7 Preferiti, già visto, filtri
 - Tasti **«Preferito»** e **«Già visto»** su ogni scheda, con un segno sulla locandina.
@@ -152,7 +163,7 @@ Programma per Windows che cataloga in automatico **film, serie TV e musica** spa
 | Dischi | `psutil` + API Windows (`GetVolumeInformation`) per il numero di serie |
 | Nomi dei file | `guessit` |
 | Metadati | Wikidata (SPARQL + `wbsearchentities`) e Wikipedia REST (riassunto); TMDB facoltativo; MusicBrainz + Cover Art Archive; `mutagen` per i tag audio; `pymediainfo` per durata e qualità |
-| Lettore | **mpv** incluso, comandato via IPC |
+| Lettore | **mpv** incluso (build Windows di shinchiro, scaricata dalla CI); barra di comandi in Lua; stato scambiato con un file JSON |
 | Area di notifica | `pystray`; notifiche di Windows |
 | Istanza unica | porta fissa locale `127.0.0.1:48517`: la seconda istanza chiede alla prima di mostrarsi ed esce |
 | Pacchetto | **PyInstaller** (cartella) + installer **Inno Setup** per l'utente corrente (niente permessi di amministratore), in `%LOCALAPPDATA%\Programs\Cineteca` |

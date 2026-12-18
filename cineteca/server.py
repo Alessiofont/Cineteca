@@ -29,6 +29,7 @@ from .library import FolderError, Library
 from .net import NetError
 from .tmdb import TmdbClient
 from .updater import Updater
+from .videoplayer import Item as VideoItem
 
 log = logging.getLogger(__name__)
 
@@ -48,6 +49,10 @@ CATEGORIES = {"film", "episodio", "brano", "ignorato"}
 
 class ChooseTitle(BaseModel):
     wikidata_id: str = Field(pattern=r"^Q\d+$")
+
+
+class OpenFile(BaseModel):
+    riprendi: bool = True
 
 
 class ManualTitle(BaseModel):
@@ -96,6 +101,7 @@ def create_app(
     reveal: Callable[[str], None] | None = None,
     tmdb_check: Callable[[str], bool] | None = None,
     cover_worker=None,
+    video_player=None,
 ) -> FastAPI:
     opener = opener or default_opener
     reveal = reveal or default_reveal
@@ -354,13 +360,36 @@ def create_app(
         return path
 
     @app.post("/api/file/{file_id}/apri")
-    def open_file(file_id: int) -> dict[str, Any]:
+    def open_file(file_id: int, body: OpenFile | None = None) -> dict[str, Any]:
         path = file_or_error(file_id)
+        riprendi = body.riprendi if body is not None else True
+        kind = db.query("SELECT tipo FROM file WHERE id = ?", (file_id,))[0]["tipo"]
+        if kind == "video" and video_player is not None and video_player.available():
+            plan = catalog.play_items(db, file_id)
+            items = []
+            for it in plan[0]:
+                try:
+                    items.append(VideoItem(it["file_id"], file_or_error(it["file_id"]), it["titolo"]))
+                except HTTPException:
+                    if not items:
+                        raise
+                    break   # un episodio successivo non raggiungibile: la lista si ferma lì
+            start = 0.0
+            if riprendi:
+                v = db.query("SELECT posizione, finito FROM visioni WHERE file_id = ?", (file_id,))
+                if v and not v[0]["finito"]:
+                    start = v[0]["posizione"] or 0.0
+            video_player.play(items, start=start, countdown=plan[1], title=items[0].titolo)
+            return {"ok": True, "lettore": "cineteca", "da": start}
         try:
             opener(path)
         except OSError as exc:
             raise HTTPException(500, "Windows non ha un programma per aprire questo file") from exc
-        return {"ok": True}
+        return {"ok": True, "lettore": "windows"}
+
+    @app.get("/api/continua")
+    def continue_watching() -> dict[str, Any]:
+        return {"continua": catalog.continue_watching(db)}
 
     @app.post("/api/file/{file_id}/cartella")
     def open_folder(file_id: int) -> dict[str, Any]:

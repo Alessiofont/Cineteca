@@ -9,6 +9,7 @@ const props = defineProps({
   grande: { type: Boolean, default: false },
   spenta: { type: Boolean, default: false },
   quadrata: { type: Boolean, default: false },
+  piccola: { type: Boolean, default: false },
   sottotitolo: { type: String, default: null }
 })
 
@@ -23,7 +24,7 @@ const broken = ref(false)
 </script>
 
 <template>
-  <div class="cover" :class="{ grande, spenta, quadrata }" :style="{ background: color }">
+  <div class="cover" :class="{ grande, spenta, quadrata, piccola }" :style="{ background: color }">
     <img v-if="locandina && !broken" :src="locandina" :alt="`Locandina di ${titolo}`" loading="lazy" @error="broken = true">
     <div v-else class="generated" aria-hidden="true">
       <div v-if="sottotitolo" class="year">{{ sottotitolo }}</div>
@@ -58,6 +59,10 @@ const broken = ref(false)
 .title { font-size: 1.2rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .year { font-size: 0.9rem; color: rgba(255, 255, 255, 0.85); }
 .grande .title { font-size: 1.9rem; }
+.piccola .generated { padding: 0.45rem; }
+.piccola .generated::before { display: none; }
+.piccola .title { font-size: 0.72rem; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+.piccola .year { font-size: 0.65rem; }
 .grande .year { font-size: 1.2rem; }
 .grande .generated { padding: 1.6rem; }
 .badges { position: absolute; top: 0.6rem; left: 0.6rem; right: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.3rem; }

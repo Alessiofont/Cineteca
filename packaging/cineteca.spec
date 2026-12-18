@@ -12,7 +12,11 @@ datas = [
     (str(ROOT / "VERSION"), "."),
     (str(ROOT / "cineteca" / "web"), "cineteca/web"),
     (str(ROOT / "cineteca" / "migrations"), "cineteca/migrations"),
+    (str(ROOT / "cineteca" / "mpv"), "cineteca/mpv"),       # barra di comandi e tasti del lettore
 ]
+# mpv per Windows, scaricato dalla CI in vendor/mpv (vedi .github/workflows/build.yml)
+if (ROOT / "vendor" / "mpv" / "mpv.exe").exists():
+    datas.append((str(ROOT / "vendor" / "mpv"), "mpv"))
 datas += collect_data_files("webview")
 # guessit e babelfish leggono file di dati e metadati del pacchetto
 datas += collect_data_files("guessit") + collect_data_files("babelfish")

@@ -158,11 +158,15 @@ class Library:
             t.start()
             self._threads.append(t)
 
-    def stop(self) -> None:
+    def stop(self, wait: float = 5.0) -> None:
         self._stop.set()
         self._cancel.set()
         with self._cond:
             self._cond.notify_all()
+        # si aspetta che i thread finiscano, così nessuno usa il database dopo la chiusura
+        for t in self._threads:
+            if t is not threading.current_thread():
+                t.join(wait)
 
     def _monitor_loop(self) -> None:
         while not self._stop.is_set():

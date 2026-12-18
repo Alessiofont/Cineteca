@@ -6,6 +6,7 @@ import { num } from '../format.js'
 import CoverArt from '../components/CoverArt.vue'
 import EmptyState from '../components/EmptyState.vue'
 import SearchBanner from '../components/SearchBanner.vue'
+import ContinuaRow from '../components/ContinuaRow.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -78,6 +79,8 @@ onBeforeUnmount(() => {
     </div>
 
     <SearchBanner :ricerca="ricerca" />
+
+    <ContinuaRow v-if="!q" />
 
     <div class="tools">
       <div class="search">

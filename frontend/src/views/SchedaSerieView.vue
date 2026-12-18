@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
-import { duration, plural } from '../format.js'
+import { clock, duration, openedMessage, plural } from '../format.js'
 import CoverArt from '../components/CoverArt.vue'
 import GuardaDialog from '../components/GuardaDialog.vue'
 import AlternativePanel from '../components/AlternativePanel.vue'
@@ -33,8 +33,8 @@ const nEpisodi = computed(() => (t.value?.stagioni || []).reduce((n, s) => n + s
 async function guarda (ep) {
   avviso.value = ''
   try {
-    await api.post(`/file/${ep.file_id}/apri`)
-    avviso.value = `Stagione ${stagione.value}, episodio ${ep.episodio}: si sta aprendo con il lettore di Windows…`
+    const res = await api.post(`/file/${ep.file_id}/apri`, { riprendi: true })
+    avviso.value = openedMessage(res, `Stagione ${stagione.value}, episodio ${ep.episodio}:`).replace(': si', ' si')
   } catch (e) {
     if (e.status === 409 && e.data) waiting.value = { disco: e.data.disco, discoId: e.data.disco_id, fileId: ep.file_id }
     else avviso.value = e.message
@@ -84,9 +84,13 @@ function scelto (id) {
               <div class="ep-title">{{ ep.titolo || `Episodio ${ep.episodio}` }}</div>
               <div class="muted small">{{ [duration(ep.durata), ep.disco + (ep.collegato ? '' : ' (non collegato)'), ep.copie > 1 ? `${ep.copie} copie` : ''].filter(Boolean).join(' · ') }}</div>
             </div>
-            <button type="button" class="btn" @click="guarda(ep)">
+            <span v-if="ep.visto && !ep.posizione" class="seen small">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+              Visto
+            </span>
+            <button type="button" class="btn" :class="{ 'btn-primary': ep.posizione > 0 }" @click="guarda(ep)">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
-              Guarda
+              {{ ep.posizione > 0 ? `Riprendi da ${clock(ep.posizione)}` : 'Guarda' }}
             </button>
           </li>
         </ul>
@@ -94,7 +98,7 @@ function scelto (id) {
     </div>
 
     <GuardaDialog v-if="waiting" :disco="waiting.disco" :disco-id="waiting.discoId" :file-id="waiting.fileId" :titolo="t?.titolo"
-                  @chiudi="waiting = null" @aperto="waiting = null; avviso = 'L\'episodio si sta aprendo con il lettore di Windows…'" />
+                  @chiudi="waiting = null" @aperto="waiting = null; avviso = 'L\'episodio si apre nel lettore di Cineteca…'" />
   </div>
 </template>
 
@@ -116,4 +120,5 @@ function scelto (id) {
 .ep-title { font-weight: 700; font-size: 1.1rem; overflow-wrap: anywhere; }
 .small { font-size: 0.85rem; }
 .err { color: var(--warn); font-weight: 700; }
+.seen { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--ok); font-weight: 700; }
 </style>

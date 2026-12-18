@@ -193,7 +193,7 @@ def test_api_film_e_scheda(m2_client):
 
 
 def test_api_guarda(m2_client):
-    assert m2_client.post("/api/file/1/apri").json() == {"ok": True}
+    assert m2_client.post("/api/file/1/apri").json()["ok"] is True
     assert m2_client.opened and m2_client.opened[0].endswith("La dolce vita 1960.avi")
     r = m2_client.post("/api/file/2/apri")
     assert r.status_code == 409 and r.json()["detail"]["disco"] == "Seagate"

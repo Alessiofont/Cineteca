@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.0 — M4 Lettore dei film (18/12/2026)
+
+### Novità
+- **Lettore dei film dentro Cineteca** (mpv incluso nell'installer): legge praticamente tutti i formati (avi, mkv, mp4, DivX, mpg, vob, wmv…)
+  senza installare niente. «Guarda» apre il film in una **finestra grande**.
+- **Tasti grandi con la scritta** in basso: Pausa / Riprendi, − 10 s, + 10 s, Volume −, Volume +, **Schermo intero** / Finestra, **Esci**.
+  Sopra, la barra di avanzamento con i tempi: un clic salta a quel punto. La barra compare muovendo il mouse e resta in pausa.
+- Tastiera: Spazio pausa, frecce avanti/indietro di 10 secondi e volume, Invio o doppio clic schermo intero,
+  Esc esce dallo schermo intero (e, in finestra, chiude il film).
+- **Lingue:** audio italiano se il file ne ha più d'uno; sottotitoli spenti, accesi solo se l'audio non è italiano e c'è un sottotitolo italiano.
+- **Continua a guardare** in cima alla scheda Film: film ed episodi lasciati a metà, con «Riprendi da 1:12:30».
+- **Nella scheda del film:** «Riprendi da …» e «Ricomincia dall'inizio» con la barra di quanto si è visto.
+- **Serie TV:** finito un episodio, «Prossimo episodio fra 10 secondi» con «Guarda subito» e «Fermati»; negli episodi lasciati a metà
+  il tasto diventa «Riprendi da …», quelli visti fino in fondo hanno il segno «Visto».
+- **Film in più parti** (CD1, CD2): le parti si susseguono da sole.
+- La posizione si salva ogni 2 secondi e alla chiusura; un film è «visto» oltre il 92% o a meno di 4 minuti dalla fine.
+- Mentre si guarda un film l'aggiornamento automatico aspetta la fine.
+
+### Da fare dopo l'aggiornamento
+- Niente: l'installer porta anche il lettore. La prima volta Windows potrebbe chiedere il permesso per la scheda video: va bene «Consenti».
+
 ## 0.4.0 — M3 Musica (18/12/2026)
 
 ### Novità

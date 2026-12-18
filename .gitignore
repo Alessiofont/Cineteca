@@ -13,3 +13,4 @@ packaging/icon.ico
 packaging/Output/
 *.log
 packaging/notes.md
+vendor/
