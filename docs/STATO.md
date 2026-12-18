@@ -7,7 +7,7 @@ Aggiornato al 18/12/2026 (M3, 0.4.0).
 | **M0 Fondamenta** | 0.1.0 | ✅ build `0.1.0+2` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M1 Dischi e scansione** | 0.2.0 | ✅ build `0.2.0+4` verde e pubblicata nella release `latest` (18/12/2026) |
 | **M2 Film e serie** | 0.3.0 | ✅ build `0.3.0+8` verde e pubblicata nella release `latest` (18/12/2026) |
-| **M3 Musica** | 0.4.0 | ✅ codice pronto |
+| **M3 Musica** | 0.4.0 | ✅ build su `m3` verde, in pubblicazione |
 | M4 Lettore | 0.5.0 | da fare |
 | M5 Preferiti e filtri | 0.6.0 | da fare |
 | M6 Rifinitura | 1.0.0 | da fare |
@@ -28,7 +28,10 @@ Aggiornato al 18/12/2026 (M3, 0.4.0).
 ### Prove M3
 - pytest: 73 prove, fra cui file audio veri (mp3, flac, m4a) con tag scritti da mutagen e una copertina dentro un FLAC:
   album, raccolta, brani senza tag, copia su un secondo disco, artisti, generi, copertine da cartella/file/online, streaming con Range.
-- Prova online su GitHub contro MusicBrainz e Cover Art Archive veri (Battisti, «Il mio canto libero»).
+- Prova online su GitHub contro MusicBrainz e Cover Art Archive veri (Battisti, «Il mio canto libero»): passata;
+  una volta MusicBrainz ha risposto 503 (limite di richieste: gli indirizzi di GitHub sono condivisi).
+- Da GitHub anche Wikidata a volte rallenta (una scheda in 56 s invece di 2, per le attese dopo i 429): l'app aspetta e riprova.
+  A casa, con un indirizzo non condiviso, ci si aspetta circa 2 s per scheda: da verificare sul PC del nonno.
 - Interfaccia provata con Playwright: album, ascolto con avanzamento, Successivo, artisti, generi, barra visibile cambiando scheda;
   a 1000 px nessuno scorrimento orizzontale, nessun errore in console.
 - **Da provare sul PC vero:** una collezione vera (album divisi male o raccolte non riconosciute → segnalarmeli), ascolto in WebView2,
