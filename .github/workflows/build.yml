@@ -106,14 +106,19 @@ jobs:
 
       - name: Prova dell'installazione silenziosa
         run: |
-          $setup = Start-Process -FilePath "packaging\Output\Cineteca-Setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=$env:RUNNER_TEMP\setup.log" -PassThru -Wait
+          # Niente -Wait: aspetterebbe anche Cineteca, che l'installer avvia e resta aperta
+          $setup = Start-Process -FilePath "packaging\Output\Cineteca-Setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=$env:RUNNER_TEMP\setup.log" -PassThru
+          if (-not $setup.WaitForExit(300000)) { throw "L'installer non ha finito entro 5 minuti" }
           if ($setup.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log"; throw "Installazione non riuscita ($($setup.ExitCode))" }
           $exe = "$env:LOCALAPPDATA\Programs\Cineteca\Cineteca.exe"
           if (-not (Test-Path $exe)) { throw "Cineteca.exe non installato" }
           $run = Get-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name Cineteca -ErrorAction SilentlyContinue
           if (-not $run) { throw "Avvio con Windows non registrato" }
           Write-Host "Avvio con Windows: $($run.Cineteca)"
-          Start-Sleep -Seconds 5
+          Start-Sleep -Seconds 8
+          $running = Get-Process -Name Cineteca -ErrorAction SilentlyContinue
+          if (-not $running) { throw "Dopo l'installazione silenziosa Cineteca non si è riaperta" }
+          Write-Host "Cineteca riaperta dopo l'installazione (PID $($running.Id -join ', '))"
           Stop-Process -Name Cineteca -Force -ErrorAction SilentlyContinue
           Write-Host "Installazione: OK"
 
